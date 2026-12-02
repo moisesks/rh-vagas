@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PainelFiltros } from "@/app/_components/PainelFiltros";
+import { useCandidaturas } from "@/app/_components/useCandidaturas";
 import { Chip, SeloCompatibilidade } from "@/app/_components/Selos";
 import { requisitos } from "@/data/requisitos";
 import type { Compatibilidade } from "@/lib/avaliacao";
@@ -18,12 +19,13 @@ export type CartaoCandidato = {
 
 export function ListaCandidatos({ cartoes, vagas }: { cartoes: CartaoCandidato[]; vagas: { id: string; cargo: string }[] }) {
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS);
+  const { de: candidaturaDe } = useCandidaturas();
   const visiveis = useMemo(() => {
     const lista = filtrar(cartoes, filtros, (c) => ({
       escolaridade: c.candidato.escolaridade,
       distanciaParadaM: c.parada?.distanciaM ?? null,
       turnosDisponiveis: c.candidato.turnosDisponiveis,
-      candidaturas: c.candidato.candidaturas,
+      candidaturas: candidaturaDe(c.candidato),
       compatibilidadePorVaga: Object.fromEntries(c.porVaga.map((v) => [v.vagaId, v.compatibilidade])),
     }));
     // Com uma vaga escolhida, ordena pelo score nela.
@@ -32,7 +34,7 @@ export function ListaCandidatos({ cartoes, vagas }: { cartoes: CartaoCandidato[]
       return [...lista].sort((a, b) => score(b) - score(a));
     }
     return lista;
-  }, [cartoes, filtros]);
+  }, [cartoes, filtros, candidaturaDe]);
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[260px_1fr]">

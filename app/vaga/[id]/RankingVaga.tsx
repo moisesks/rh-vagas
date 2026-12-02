@@ -12,6 +12,8 @@ import { normalizarPesos, type Pesos } from "@/config/pesos";
 import { Chip, SeloCompatibilidade, SeloTransporte } from "@/app/_components/Selos";
 import { aplicarPesos, ordenarRanking, type Avaliacao } from "@/lib/avaliacao";
 import { rankingParaCsv } from "@/lib/csv";
+import { useCandidaturas } from "@/app/_components/useCandidaturas";
+import { usePerfil } from "@/app/_components/usePerfil";
 import { filtrar, FILTROS_VAZIOS, type Filtros } from "@/lib/filtros";
 import { apto, dependeDeSugestao, ORDENACOES, ordenar, type Ordenacao } from "@/lib/ordenacao";
 import {
@@ -43,39 +45,37 @@ function linhaUsada(a: Avaliacao): string | null {
 
 export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; ranking: Avaliacao[] }) {
   const [valores, setValores] = useState<ValoresPesos>(VALORES_PADRAO);
+  const { permissoes } = usePerfil();
+  const { de: candidaturaDe, alternar: alternarCandidatura } = useCandidaturas();
+  // Só o recrutador mexe nos pesos; os outros perfis veem os pesos padrão.
+  const valoresEfetivos = permissoes.editarPesos ? valores : VALORES_PADRAO;
   const pesos = useMemo(
     () =>
       normalizarPesos({
-        qualificacao: valores.qualificacao,
-        experiencia: valores.experiencia,
-        transporte: valores.transporte,
-        proximidade: valores.proximidade,
+        qualificacao: valoresEfetivos.qualificacao,
+        experiencia: valoresEfetivos.experiencia,
+        transporte: valoresEfetivos.transporte,
+        proximidade: valoresEfetivos.proximidade,
       }),
-    [valores],
+    [valoresEfetivos],
   );
   const [cenario, setCenario] = useState<Cenario>(CENARIO_PADRAO);
-  const [doCenario, setDoCenario] = useState<Avaliacao[] | null>(null);
-  const [carregando, setCarregando] = useState(false);
+  const chaveCenario = `${cenario.dia}|${cenario.baldeacao ? 1 : 0}`;
+  const ehPadrao = cenario.dia === CENARIO_PADRAO.dia && cenario.baldeacao === CENARIO_PADRAO.baldeacao;
+  const [resultado, setResultado] = useState<{ chave: string; dados: Avaliacao[] } | null>(null);
+  const doCenario = ehPadrao || resultado?.chave !== chaveCenario ? null : resultado.dados;
+  const carregando = !ehPadrao && doCenario === null;
   useEffect(() => {
-    if (cenario.dia === CENARIO_PADRAO.dia && cenario.baldeacao === CENARIO_PADRAO.baldeacao) {
-      setDoCenario(null);
-      return;
-    }
+    if (ehPadrao) return;
     const controle = new AbortController();
-    setCarregando(true);
     fetch(`/api/ranking?vaga=${vaga.id}&dia=${cenario.dia}&baldeacao=${cenario.baldeacao ? 1 : 0}`, {
       signal: controle.signal,
     })
       .then((r) => r.json())
-      .then((dados: Avaliacao[]) => {
-        setDoCenario(dados);
-        setCarregando(false);
-      })
-      .catch((e) => {
-        if (e.name !== "AbortError") setCarregando(false);
-      });
+      .then((dados: Avaliacao[]) => setResultado({ chave: chaveCenario, dados }))
+      .catch(() => {});
     return () => controle.abort();
-  }, [cenario, vaga.id]);
+  }, [ehPadrao, cenario, chaveCenario, vaga.id]);
   const ranking = useMemo(
     () => ordenarRanking((doCenario ?? rankingPadrao).map((a) => aplicarPesos(a, pesos))),
     [doCenario, rankingPadrao, pesos],
@@ -90,13 +90,13 @@ export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; rank
         distanciaParadaM: a.transporte.paradaReferencia?.distanciaM ?? null,
         turnosDisponiveis: a.candidato.turnosDisponiveis,
         // Dentro da vaga, só conta a Candidatura nesta vaga.
-        candidaturas: a.candidato.candidaturas.filter((v) => v === vaga.id),
+        candidaturas: candidaturaDe(a.candidato).filter((v) => v === vaga.id),
         compatibilidadePorVaga: { [vaga.id]: a.compatibilidade },
         chegaNoTurnoPrincipal: a.transporte.situacao !== "Inviável",
         apto: apto(a),
         dependeDeSugestao: dependeDeSugestao(a),
       })),
-    [ranking, filtros, vaga.id, ordem],
+    [ranking, filtros, vaga.id, ordem, candidaturaDe],
   );
   const pontos: PontoCandidato[] = visiveis.map((a) => ({
     id: a.candidato.id,
@@ -107,7 +107,7 @@ export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; rank
     linhaId: linhaUsada(a),
   }));
   function exportarCsv() {
-    const blob = new Blob([rankingParaCsv(vaga, visiveis)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([rankingParaCsv(vaga, visiveis, (a) => candidaturaDe(a.candidato).includes(vaga.id))], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -123,7 +123,7 @@ export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; rank
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-[240px_1fr] xl:grid-cols-[230px_minmax(0,1fr)_minmax(340px,36%)]">
       <div className="space-y-4">
-      <PainelPesos valores={valores} efetivos={pesos} onChange={setValores} />
+      <PainelPesos valores={valoresEfetivos} efetivos={pesos} onChange={setValores} somenteLeitura={!permissoes.editarPesos} />
       <PainelCenario cenario={cenario} onChange={setCenario} carregando={carregando} />
       <PainelFiltros
         filtros={filtros}
@@ -180,6 +180,9 @@ export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; rank
               a={a}
               pesos={pesos}
               cenario={cenario}
+              candidatou={candidaturaDe(a.candidato).includes(vaga.id)}
+              podeRegistrar={permissoes.registrarCandidatura}
+              onAlternarCandidatura={() => alternarCandidatura(a.candidato, vaga.id)}
               posicao={i + 1}
               vaga={vaga}
               selecionado={selecionado === a.candidato.id}
@@ -215,7 +218,13 @@ function LinhaRanking({
   onSelecionar,
   pesos,
   cenario,
+  candidatou,
+  podeRegistrar,
+  onAlternarCandidatura,
 }: {
+  candidatou: boolean;
+  podeRegistrar: boolean;
+  onAlternarCandidatura: () => void;
   pesos: Pesos;
   cenario: Cenario;
   a: Avaliacao;
@@ -226,7 +235,6 @@ function LinhaRanking({
 }) {
   const sugestao = textoSugestaoTurno(a);
   const noturna = textoVoltaNoturna(a);
-  const candidatou = a.candidato.candidaturas.includes(vaga.id);
   const inviavel = a.transporte.situacao === "Inviável";
 
   return (
@@ -296,6 +304,15 @@ function LinhaRanking({
           )}
 
           <BarraScore a={a} />
+          {podeRegistrar && (
+            <button
+              type="button"
+              onClick={onAlternarCandidatura}
+              className="ml-2 mt-3 inline-flex items-center rounded-lg border border-zinc-300 px-3 py-1.5 text-sm text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              {candidatou ? "Remover candidatura" : "📨 Registrar candidatura"}
+            </button>
+          )}
           <BotaoParecer vagaId={vaga.id} candidatoId={a.candidato.id} pesos={pesos} cenario={cenario} />
         </div>
 

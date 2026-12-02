@@ -57,6 +57,12 @@ Minutos entre a chegada do ônibus na **Parada da fábrica** e a entrada do **Tu
 A volta do 2º turno, em que o ônibus desvia da rota para deixar o **Candidato** na porta de casa, por segurança; só existe se a casa fica perto o bastante de alguma **Parada** da **Linha**.
 _Avoid_: Fretado, desembarque especial
 
+**Baldeação**:
+Troca de **Linha** no caminho até a fábrica. Só é considerada quando o recrutador liga a opção e não há ônibus direto; nunca conta como Viável.
+
+**Dia de serviço**:
+Tipo de dia dos horários das **Linhas**: dia útil, sábado ou domingo/feriado (feriado usa os horários de domingo).
+
 **Situação de transporte**:
 Se o **Candidato** consegue ir e voltar num **Turno**: Viável, Apertado (vai e volta, mas com pouca **Folga** ou viagem longa) ou Inviável. Viável e Apertado contam como "consegue chegar".
 _Avoid_: Rota OK, acessível
@@ -71,6 +77,9 @@ Nota de 0 a 100 do **Candidato** para a **Vaga**, calculada no **Turno principal
 
 **Score potencial**:
 O **Score** depois de aplicar as sugestões: o melhor **Turno alternativo** e os **Treinamentos internos** que cobrem os **Requisitos** faltantes.
+
+**Perfil**:
+Papel de quem usa o sistema: recrutador (faz tudo), gestor (só lê) ou candidato (vê só o próprio painel). Simulado, sem login real.
 
 **Parecer**:
 Explicação em até duas frases, escrita pela IA para o recrutador, a partir de resultados que já foram calculados; a IA não calcula nada.

@@ -26,7 +26,11 @@ export function campoCsv(valor: string | number): string {
 }
 
 /** CSV do ranking na ordem recebida. Separador `;` e BOM, para abrir direto no Excel em pt-BR. */
-export function rankingParaCsv(vaga: Vaga, ranking: Avaliacao[]): string {
+export function rankingParaCsv(
+  vaga: Vaga,
+  ranking: Avaliacao[],
+  temCandidatura: (a: Avaliacao) => boolean = (a) => a.candidato.candidaturas.includes(vaga.id),
+): string {
   const linhas = ranking.map((a, i) =>
     [
       i + 1,
@@ -34,7 +38,7 @@ export function rankingParaCsv(vaga: Vaga, ranking: Avaliacao[]): string {
       a.candidato.cidade,
       a.candidato.bairro,
       a.candidato.escolaridade,
-      a.candidato.candidaturas.includes(vaga.id) ? "Sim" : "Não",
+      temCandidatura(a) ? "Sim" : "Não",
       a.compatibilidade,
       `${a.transporte.situacao}: ${textoTransporte(a)}`,
       textoQualificacao(a),

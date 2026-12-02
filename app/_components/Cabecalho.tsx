@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { empresa } from "@/data/empresa";
+import { Navegacao } from "./Navegacao";
+import { SeletorPerfil } from "./SeletorPerfil";
 
 type Aba = "vagas" | "candidatos";
 
-const ABAS: { id: Aba; rotulo: string; href: string }[] = [
-  { id: "vagas", rotulo: "Vagas", href: "/" },
-  { id: "candidatos", rotulo: "Candidatos", href: "/candidatos" },
-];
 
 export function Cabecalho({ aba }: { aba: Aba }) {
   return (
@@ -19,24 +17,13 @@ export function Cabecalho({ aba }: { aba: Aba }) {
             <span className="hidden text-xs text-zinc-500 sm:block">{empresa.nome}</span>
           </span>
         </Link>
-        <nav className="flex gap-1 self-stretch">
-          {ABAS.map((a) => (
-            <Link
-              key={a.id}
-              href={a.href}
-              className={`flex items-center border-b-2 px-3 text-sm font-medium transition sm:px-4 ${
-                a.id === aba
-                  ? "border-amber-500 text-zinc-900 dark:text-zinc-50"
-                  : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-              }`}
-            >
-              {a.rotulo}
-            </Link>
-          ))}
-        </nav>
-        <span className="ml-auto hidden rounded-full bg-zinc-100 px-3 py-1 text-xs text-zinc-500 sm:block dark:bg-zinc-900">
-          Protótipo · dados fictícios
-        </span>
+        <Navegacao aba={aba} />
+        <div className="ml-auto flex items-center gap-3">
+          <span className="hidden rounded-full bg-zinc-100 px-3 py-1 text-xs text-zinc-500 lg:block dark:bg-zinc-900">
+            Protótipo · dados fictícios
+          </span>
+          <SeletorPerfil />
+        </div>
       </div>
     </header>
   );

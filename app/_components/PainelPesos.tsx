@@ -23,7 +23,9 @@ export function PainelPesos({
   valores,
   efetivos,
   onChange,
+  somenteLeitura = false,
 }: {
+  somenteLeitura?: boolean;
   valores: ValoresPesos;
   efetivos: Pesos;
   onChange: (v: ValoresPesos) => void;
@@ -31,7 +33,7 @@ export function PainelPesos({
   const alterado = CRITERIOS.some((c) => valores[c.chave] !== VALORES_PADRAO[c.chave]);
   return (
     <details open className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <summary className="cursor-pointer text-sm font-semibold">⚖️ Pesos do score</summary>
+      <summary className="cursor-pointer text-sm font-semibold">⚖️ Pesos do score{somenteLeitura && <span className="ml-2 text-xs font-normal text-zinc-500">(fixos neste perfil)</span>}</summary>
       <div className="mt-3 space-y-3">
         {CRITERIOS.map((c) => (
           <label key={c.chave} className="block text-xs">
@@ -46,6 +48,7 @@ export function PainelPesos({
               min={0}
               max={100}
               step={5}
+              disabled={somenteLeitura}
               value={valores[c.chave]}
               onChange={(e) => onChange({ ...valores, [c.chave]: Number(e.target.value) })}
               className={`mt-1 w-full ${c.acento}`}
@@ -54,7 +57,7 @@ export function PainelPesos({
         ))}
       </div>
       <p className="mt-3 text-xs text-zinc-500">Os pesos são ajustados para somar 100%.</p>
-      {alterado && (
+      {alterado && !somenteLeitura && (
         <button
           type="button"
           onClick={() => onChange(VALORES_PADRAO)}

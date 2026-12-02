@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SoParaEquipe } from "@/app/_components/SoParaEquipe";
 import { Cabecalho } from "@/app/_components/Cabecalho";
 import { Chip, SeloCompatibilidade, SeloTransporte } from "@/app/_components/Selos";
 import { candidatos } from "@/data/candidatos";
@@ -40,7 +41,9 @@ export default async function CandidatoPage({ params }: PageProps<"/candidato/[i
     <>
       <Cabecalho aba="candidatos" />
       <main className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
-        <Link href="/candidatos" className="text-sm text-zinc-500 hover:text-amber-700">← Banco de candidatos</Link>
+        <SoParaEquipe>
+          <Link href="/candidatos" className="text-sm text-zinc-500 hover:text-amber-700">← Banco de candidatos</Link>
+        </SoParaEquipe>
 
         <section className={`${card} mt-4`}>
           <div className="flex flex-wrap items-start justify-between gap-4">

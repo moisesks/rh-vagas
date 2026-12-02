@@ -1,4 +1,4 @@
-import { pesos } from "@/config/pesos";
+import { pesos, type Pesos } from "@/config/pesos";
 import { candidatos as candidatosPadrao } from "@/data/candidatos";
 import { turnos } from "@/data/empresa";
 import { requisitos } from "@/data/requisitos";
@@ -34,6 +34,9 @@ export type Contribuicoes = {
   proximidade: number;
 };
 
+/** Notas 0–100 de cada critério, antes de aplicar os pesos. */
+export type Componentes = Record<keyof Pesos, number>;
+
 export type Compatibilidade = "Compatível" | "Realocável" | "Sem disponibilidade" | "Incompatível";
 
 export type TurnoAvaliado = {
@@ -56,6 +59,8 @@ export type Avaliacao = {
   /** 0–100 pela distância até a parada de referência. */
   proximidade: number;
   contribuicoes: Contribuicoes;
+  /** Notas sem peso: permitem recalcular o Score com outros pesos. */
+  componentes: { atual: Componentes; potencial: Componentes };
   /** 0–100, arredondado. */
   score: number;
   /** Turno principal e alternativos da vaga, nessa ordem. */
@@ -118,24 +123,58 @@ export function avaliarExperiencia(vaga: Vaga, candidato: Candidato): Experienci
   };
 }
 
-function pontuar(
+function componentesDe(
   qualificacao: Qualificacao,
   experiencia: ExperienciaAvaliada,
   turno: TurnoAvaliado,
-): { contribuicoes: Contribuicoes; proximidade: number; score: number } {
+): { componentes: Componentes; proximidade: number } {
   const proximidade = pontosProximidade(turno.transporte.paradaReferencia?.distanciaM ?? null);
   // Sem disponibilidade no turno, transporte e proximidade não contam.
   const conta = turno.disponivel ? 1 : 0;
+  return {
+    proximidade,
+    componentes: {
+      qualificacao: qualificacao.valor,
+      experiencia: experiencia.valor,
+      transporte: PONTOS_TRANSPORTE[turno.transporte.situacao] * conta,
+      proximidade: proximidade * conta,
+    },
+  };
+}
+
+function pontuar(componentes: Componentes, p: Pesos): { contribuicoes: Contribuicoes; score: number } {
   const contribuicoes = {
-    qualificacao: qualificacao.valor * pesos.qualificacao,
-    experiencia: experiencia.valor * pesos.experiencia,
-    transporte: PONTOS_TRANSPORTE[turno.transporte.situacao] * pesos.transporte * conta,
-    proximidade: proximidade * pesos.proximidade * conta,
+    qualificacao: componentes.qualificacao * p.qualificacao,
+    experiencia: componentes.experiencia * p.experiencia,
+    transporte: componentes.transporte * p.transporte,
+    proximidade: componentes.proximidade * p.proximidade,
   };
   const score = Math.round(
     contribuicoes.qualificacao + contribuicoes.experiencia + contribuicoes.transporte + contribuicoes.proximidade,
   );
-  return { contribuicoes, proximidade, score };
+  return { contribuicoes, score };
+}
+
+/** Recalcula Score, Score potencial e contribuições com outros pesos (sem refazer o transporte). */
+export function aplicarPesos(a: Avaliacao, p: Pesos): Avaliacao {
+  const atual = pontuar(a.componentes.atual, p);
+  const potencial = pontuar(a.componentes.potencial, p);
+  return {
+    ...a,
+    contribuicoes: atual.contribuicoes,
+    score: atual.score,
+    scorePotencial: Math.max(atual.score, potencial.score),
+  };
+}
+
+/** Inviáveis de transporte no fim, depois maior Score. */
+export function ordenarRanking(lista: Avaliacao[]): Avaliacao[] {
+  return [...lista].sort(
+    (a, b) =>
+      Number(a.transporte.situacao === "Inviável") - Number(b.transporte.situacao === "Inviável") ||
+      b.score - a.score ||
+      a.candidato.nome.localeCompare(b.candidato.nome),
+  );
 }
 
 function compatibilidade(turnosAvaliados: TurnoAvaliado[]): { valor: Compatibilidade; sugerido: TurnoAvaliado | null } {
@@ -163,7 +202,8 @@ export function avaliarCandidato(vaga: Vaga, candidato: Candidato): Avaliacao {
     };
   });
   const principal = turnosAvaliados[0];
-  const { contribuicoes, proximidade, score } = pontuar(qualificacao, experiencia, principal);
+  const atual = componentesDe(qualificacao, experiencia, principal);
+  const { contribuicoes, score } = pontuar(atual.componentes, pesos);
   const compat = compatibilidade(turnosAvaliados);
   const sugestoesCurso = sugerirCursos(vaga, [
     ...qualificacao.faltantesObrigatorios.map((requisito) => ({ requisito, obrigatorio: true })),
@@ -171,15 +211,17 @@ export function avaliarCandidato(vaga: Vaga, candidato: Candidato): Avaliacao {
   ]);
   const cobertosPorInterno = sugestoesCurso.filter((s) => s.interno).map((s) => s.requisito);
   const qualificacaoPotencial = avaliarQualificacao(vaga, candidato, cobertosPorInterno);
-  const scorePotencial = pontuar(qualificacaoPotencial, experiencia, compat.sugerido ?? principal).score;
+  const potencial = componentesDe(qualificacaoPotencial, experiencia, compat.sugerido ?? principal);
+  const scorePotencial = pontuar(potencial.componentes, pesos).score;
   return {
     candidato,
     qualificacao,
     experiencia,
     transporte: principal.transporte,
     disponivelNoTurnoPrincipal: principal.disponivel,
-    proximidade,
+    proximidade: atual.proximidade,
     contribuicoes,
+    componentes: { atual: atual.componentes, potencial: potencial.componentes },
     score,
     turnos: turnosAvaliados,
     compatibilidade: compat.valor,
@@ -192,12 +234,5 @@ export function avaliarCandidato(vaga: Vaga, candidato: Candidato): Avaliacao {
 
 /** Ranking de todos os candidatos do banco: Inviáveis de transporte no fim, depois maior Score. */
 export function avaliarVaga(vaga: Vaga, candidatos: Candidato[] = candidatosPadrao): Avaliacao[] {
-  return candidatos
-    .map((c) => avaliarCandidato(vaga, c))
-    .sort(
-      (a, b) =>
-        Number(a.transporte.situacao === "Inviável") - Number(b.transporte.situacao === "Inviável") ||
-        b.score - a.score ||
-        a.candidato.nome.localeCompare(b.candidato.nome),
-    );
+  return ordenarRanking(candidatos.map((c) => avaliarCandidato(vaga, c)));
 }

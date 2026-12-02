@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { vagas } from "@/data/vagas";
-import { avaliarVaga, type Avaliacao } from "./avaliacao";
+import { PESOS_PADRAO as pesosPadrao, normalizarPesos } from "@/config/pesos";
+import { aplicarPesos, avaliarVaga, type Avaliacao } from "./avaliacao";
 import { textoExperiencia, textoQualificacao } from "./texto";
 
 const vaga = (id: string) => vagas.find((v) => v.id === id)!;
@@ -165,5 +166,34 @@ describe("treinamento interno e curso externo", () => {
 
   it("C2 continua com potencial 88 (só o turno alternativo)", () => {
     expect(de(v1, "C2").scorePotencial).toBe(88);
+  });
+});
+
+describe("pesos editáveis", () => {
+  const v1 = avaliarVaga(vaga("V1"));
+
+  it("com os pesos padrão, aplicarPesos não muda nada", () => {
+    for (const a of v1) {
+      const r = aplicarPesos(a, pesosPadrao);
+      expect(r.score).toBe(a.score);
+      expect(r.scorePotencial).toBe(a.scorePotencial);
+    }
+  });
+
+  it("peso só em experiência: C2 (o mais experiente) passa a empatar com o topo", () => {
+    const so = normalizarPesos({ experiencia: 1 });
+    const c2 = aplicarPesos(de(v1, "C2"), so);
+    expect(c2.score).toBe(100);
+  });
+
+  it("peso só em transporte: C6 (sem disponibilidade) fica com 0", () => {
+    const r = aplicarPesos(de(v1, "C6"), normalizarPesos({ transporte: 1 }));
+    expect(r.score).toBe(0);
+  });
+
+  it("normaliza pesos para somar 1 e volta ao padrão se tudo for 0", () => {
+    const n = normalizarPesos({ qualificacao: 2, experiencia: 2, transporte: 0, proximidade: 0 });
+    expect(n.qualificacao + n.experiencia).toBeCloseTo(1);
+    expect(normalizarPesos({})).toEqual(pesosPadrao);
   });
 });

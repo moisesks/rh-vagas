@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import type { Pesos } from "@/config/pesos";
 
 type Resposta = { texto: string; fonte: "ia" | "template" };
 
-export function BotaoParecer({ vagaId, candidatoId }: { vagaId: string; candidatoId: string }) {
+export function BotaoParecer({ vagaId, candidatoId, pesos }: { vagaId: string; candidatoId: string; pesos?: Pesos }) {
   const [estado, setEstado] = useState<"parado" | "carregando" | "erro">("parado");
   const [parecer, setParecer] = useState<Resposta | null>(null);
 
@@ -14,7 +15,7 @@ export function BotaoParecer({ vagaId, candidatoId }: { vagaId: string; candidat
       const r = await fetch("/api/parecer", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ vagaId, candidatoId }),
+        body: JSON.stringify({ vagaId, candidatoId, pesos }),
       });
       if (!r.ok) throw new Error(String(r.status));
       setParecer((await r.json()) as Resposta);

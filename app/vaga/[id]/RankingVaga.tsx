@@ -6,8 +6,10 @@ import { useMemo, useState } from "react";
 import type { PontoCandidato } from "@/app/_components/MapaVaga";
 import { BotaoParecer } from "@/app/_components/BotaoParecer";
 import { PainelFiltros } from "@/app/_components/PainelFiltros";
+import { CRITERIOS, PainelPesos, VALORES_PADRAO, type ValoresPesos } from "@/app/_components/PainelPesos";
+import { normalizarPesos, type Pesos } from "@/config/pesos";
 import { Chip, SeloCompatibilidade, SeloTransporte } from "@/app/_components/Selos";
-import type { Avaliacao } from "@/lib/avaliacao";
+import { aplicarPesos, ordenarRanking, type Avaliacao } from "@/lib/avaliacao";
 import { filtrar, FILTROS_VAZIOS, type Filtros } from "@/lib/filtros";
 import { apto, dependeDeSugestao, ORDENACOES, ordenar, type Ordenacao } from "@/lib/ordenacao";
 import {
@@ -37,7 +39,22 @@ function linhaUsada(a: Avaliacao): string | null {
   );
 }
 
-export function RankingVaga({ vaga, ranking }: { vaga: Vaga; ranking: Avaliacao[] }) {
+export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; ranking: Avaliacao[] }) {
+  const [valores, setValores] = useState<ValoresPesos>(VALORES_PADRAO);
+  const pesos = useMemo(
+    () =>
+      normalizarPesos({
+        qualificacao: valores.qualificacao,
+        experiencia: valores.experiencia,
+        transporte: valores.transporte,
+        proximidade: valores.proximidade,
+      }),
+    [valores],
+  );
+  const ranking = useMemo(
+    () => ordenarRanking(rankingPadrao.map((a) => aplicarPesos(a, pesos))),
+    [rankingPadrao, pesos],
+  );
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS);
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [ordem, setOrdem] = useState<Ordenacao>("score");
@@ -71,6 +88,8 @@ export function RankingVaga({ vaga, ranking }: { vaga: Vaga; ranking: Avaliacao[
 
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-[240px_1fr] xl:grid-cols-[230px_minmax(0,1fr)_minmax(340px,36%)]">
+      <div className="space-y-4">
+      <PainelPesos valores={valores} efetivos={pesos} onChange={setValores} />
       <PainelFiltros
         filtros={filtros}
         onChange={setFiltros}
@@ -79,6 +98,7 @@ export function RankingVaga({ vaga, ranking }: { vaga: Vaga; ranking: Avaliacao[
         visiveis={visiveis.length}
         filtrosDaVaga
       />
+      </div>
 
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -113,6 +133,7 @@ export function RankingVaga({ vaga, ranking }: { vaga: Vaga; ranking: Avaliacao[
             <LinhaRanking
               key={a.candidato.id}
               a={a}
+              pesos={pesos}
               posicao={i + 1}
               vaga={vaga}
               selecionado={selecionado === a.candidato.id}
@@ -123,12 +144,12 @@ export function RankingVaga({ vaga, ranking }: { vaga: Vaga; ranking: Avaliacao[
         <div className="mt-6 flex flex-wrap gap-4 text-xs text-zinc-500">
           {CRITERIOS.map((c) => (
             <span key={c.chave} className="flex items-center gap-1.5">
-              <span className={`h-2.5 w-2.5 rounded-sm ${c.cor}`} /> {c.rotulo}
+              <span className={`h-2.5 w-2.5 rounded-sm ${c.cor}`} /> {c.rotulo} ({Math.round(pesos[c.chave] * 100)})
             </span>
           ))}
         </div>
         <p className="mt-2 text-xs text-zinc-500">
-          Score = qualificação 35% + experiência 20% + transporte 30% + proximidade da parada 15%, no turno principal.
+          Score = {CRITERIOS.map((c) => `${c.rotulo.toLowerCase()} ${Math.round(pesos[c.chave] * 100)}%`).join(" + ")}, no turno principal.
           Quem não chega no turno vai para o fim da lista. Score potencial aplica o turno alternativo sugerido e os treinamentos internos.
         </p>
       </section>
@@ -146,7 +167,9 @@ function LinhaRanking({
   vaga,
   selecionado,
   onSelecionar,
+  pesos,
 }: {
+  pesos: Pesos;
   a: Avaliacao;
   posicao: number;
   vaga: Vaga;
@@ -224,7 +247,7 @@ function LinhaRanking({
           )}
 
           <BarraScore a={a} />
-          <BotaoParecer vagaId={vaga.id} candidatoId={a.candidato.id} />
+          <BotaoParecer vagaId={vaga.id} candidatoId={a.candidato.id} pesos={pesos} />
         </div>
 
         <div className="w-24 shrink-0 text-right">
@@ -249,12 +272,6 @@ function Item({ icone, texto }: { icone: string; texto: string }) {
   );
 }
 
-const CRITERIOS = [
-  { chave: "qualificacao", rotulo: "Qualificação (35)", cor: "bg-indigo-500" },
-  { chave: "experiencia", rotulo: "Experiência (20)", cor: "bg-violet-400" },
-  { chave: "transporte", rotulo: "Transporte (30)", cor: "bg-emerald-500" },
-  { chave: "proximidade", rotulo: "Proximidade (15)", cor: "bg-sky-400" },
-] as const;
 
 /** Quanto cada critério soma no Score (a barra inteira = 100 pontos). */
 function BarraScore({ a }: { a: Avaliacao }) {

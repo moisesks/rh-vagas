@@ -3,6 +3,7 @@ import { candidatos } from "@/data/candidatos";
 import { vagas } from "@/data/vagas";
 import { normalizarPesos, type Pesos } from "@/config/pesos";
 import { aplicarPesos, avaliarCandidato } from "@/lib/avaliacao";
+import type { DiaServico } from "@/lib/tipos";
 import { fatosDoParecer, MODELO_PARECER, parecerTemplate, PROMPT_SISTEMA } from "@/lib/parecer";
 
 export type RespostaParecer = { texto: string; fonte: "ia" | "template" };
@@ -12,16 +13,21 @@ export type RespostaParecer = { texto: string; fonte: "ia" | "template" };
  * só explica números que o código já calculou.
  */
 export async function POST(request: Request) {
-  const { vagaId, candidatoId, pesos } = (await request.json().catch(() => ({}))) as {
+  const { vagaId, candidatoId, pesos, dia, baldeacao } = (await request.json().catch(() => ({}))) as {
     vagaId?: string;
     candidatoId?: string;
     pesos?: Partial<Pesos>;
+    dia?: DiaServico;
+    baldeacao?: boolean;
   };
   const vaga = vagas.find((v) => v.id === vagaId);
   const candidato = candidatos.find((c) => c.id === candidatoId);
   if (!vaga || !candidato) return Response.json({ erro: "Vaga ou candidato não encontrado" }, { status: 404 });
 
-  const base = avaliarCandidato(vaga, candidato);
+  const base = avaliarCandidato(vaga, candidato, {
+    dia: dia === "sabado" || dia === "domingo" ? dia : "util",
+    baldeacao: baldeacao === true,
+  });
   // Usa os mesmos pesos que o recrutador vê na tela.
   const avaliacao = pesos ? aplicarPesos(base, normalizarPesos(pesos)) : base;
   const template: RespostaParecer = { texto: parecerTemplate(vaga, avaliacao), fonte: "template" };

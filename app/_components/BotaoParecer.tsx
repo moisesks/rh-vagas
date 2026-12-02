@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import type { Cenario } from "@/app/_components/PainelCenario";
 import type { Pesos } from "@/config/pesos";
 
 type Resposta = { texto: string; fonte: "ia" | "template" };
 
-export function BotaoParecer({ vagaId, candidatoId, pesos }: { vagaId: string; candidatoId: string; pesos?: Pesos }) {
+export function BotaoParecer({ vagaId, candidatoId, pesos, cenario }: { vagaId: string; candidatoId: string; pesos?: Pesos; cenario?: Cenario }) {
   const [estado, setEstado] = useState<"parado" | "carregando" | "erro">("parado");
   const [parecer, setParecer] = useState<Resposta | null>(null);
 
@@ -15,7 +16,7 @@ export function BotaoParecer({ vagaId, candidatoId, pesos }: { vagaId: string; c
       const r = await fetch("/api/parecer", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ vagaId, candidatoId, pesos }),
+        body: JSON.stringify({ vagaId, candidatoId, pesos, dia: cenario?.dia, baldeacao: cenario?.baldeacao }),
       });
       if (!r.ok) throw new Error(String(r.status));
       setParecer((await r.json()) as Resposta);

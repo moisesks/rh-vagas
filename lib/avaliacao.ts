@@ -3,7 +3,7 @@ import { candidatos as candidatosPadrao } from "@/data/candidatos";
 import { turnos } from "@/data/empresa";
 import { requisitos } from "@/data/requisitos";
 import { sugerirCursos, type SugestaoCurso } from "@/lib/treinamento";
-import { avaliarTransporte, PONTOS_TRANSPORTE, pontosProximidade, type Transporte } from "@/lib/transporte";
+import { avaliarTransporte, PONTOS_TRANSPORTE, pontosProximidade, type OpcoesTransporte, type Transporte } from "@/lib/transporte";
 import type { Candidato, Escolaridade, RequisitoId, TurnoId, Vaga } from "@/lib/tipos";
 
 const NIVEIS: Escolaridade[] = ["Fundamental", "Médio", "Técnico", "Superior"];
@@ -188,11 +188,11 @@ function compatibilidade(turnosAvaliados: TurnoAvaliado[]): { valor: Compatibili
   return { valor: "Incompatível", sugerido: null };
 }
 
-export function avaliarCandidato(vaga: Vaga, candidato: Candidato): Avaliacao {
+export function avaliarCandidato(vaga: Vaga, candidato: Candidato, opcoes: OpcoesTransporte = {}): Avaliacao {
   const qualificacao = avaliarQualificacao(vaga, candidato);
   const experiencia = avaliarExperiencia(vaga, candidato);
   const turnosAvaliados: TurnoAvaliado[] = [vaga.turnoPrincipal, ...vaga.turnosAlternativos].map((id, i) => {
-    const transporte = avaliarTransporte(candidato, turnos[id]);
+    const transporte = avaliarTransporte(candidato, turnos[id], undefined, opcoes);
     return {
       turno: id,
       principal: i === 0,
@@ -233,6 +233,10 @@ export function avaliarCandidato(vaga: Vaga, candidato: Candidato): Avaliacao {
 }
 
 /** Ranking de todos os candidatos do banco: Inviáveis de transporte no fim, depois maior Score. */
-export function avaliarVaga(vaga: Vaga, candidatos: Candidato[] = candidatosPadrao): Avaliacao[] {
-  return ordenarRanking(candidatos.map((c) => avaliarCandidato(vaga, c)));
+export function avaliarVaga(
+  vaga: Vaga,
+  candidatos: Candidato[] = candidatosPadrao,
+  opcoes: OpcoesTransporte = {},
+): Avaliacao[] {
+  return ordenarRanking(candidatos.map((c) => avaliarCandidato(vaga, c, opcoes)));
 }

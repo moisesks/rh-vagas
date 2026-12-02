@@ -11,7 +11,7 @@ export default function VagasPage() {
   return (
     <>
       <Cabecalho aba="vagas" />
-      <main className="mx-auto w-full max-w-7xl px-6 py-10">
+      <main className="mx-auto w-full max-w-7xl px-3 py-6 sm:px-6 sm:py-10">
         <h1 className="text-2xl font-semibold tracking-tight">Vagas abertas</h1>
         <p className="mt-1 text-zinc-500">
           Cada vaga cruza requisitos, experiência, rota de ônibus e turno de todos os candidatos do banco.

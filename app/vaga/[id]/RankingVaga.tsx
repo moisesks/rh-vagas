@@ -2,14 +2,16 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PontoCandidato } from "@/app/_components/MapaVaga";
 import { BotaoParecer } from "@/app/_components/BotaoParecer";
+import { CENARIO_PADRAO, PainelCenario, type Cenario } from "@/app/_components/PainelCenario";
 import { PainelFiltros } from "@/app/_components/PainelFiltros";
 import { CRITERIOS, PainelPesos, VALORES_PADRAO, type ValoresPesos } from "@/app/_components/PainelPesos";
 import { normalizarPesos, type Pesos } from "@/config/pesos";
 import { Chip, SeloCompatibilidade, SeloTransporte } from "@/app/_components/Selos";
 import { aplicarPesos, ordenarRanking, type Avaliacao } from "@/lib/avaliacao";
+import { rankingParaCsv } from "@/lib/csv";
 import { filtrar, FILTROS_VAZIOS, type Filtros } from "@/lib/filtros";
 import { apto, dependeDeSugestao, ORDENACOES, ordenar, type Ordenacao } from "@/lib/ordenacao";
 import {
@@ -51,9 +53,32 @@ export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; rank
       }),
     [valores],
   );
+  const [cenario, setCenario] = useState<Cenario>(CENARIO_PADRAO);
+  const [doCenario, setDoCenario] = useState<Avaliacao[] | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  useEffect(() => {
+    if (cenario.dia === CENARIO_PADRAO.dia && cenario.baldeacao === CENARIO_PADRAO.baldeacao) {
+      setDoCenario(null);
+      return;
+    }
+    const controle = new AbortController();
+    setCarregando(true);
+    fetch(`/api/ranking?vaga=${vaga.id}&dia=${cenario.dia}&baldeacao=${cenario.baldeacao ? 1 : 0}`, {
+      signal: controle.signal,
+    })
+      .then((r) => r.json())
+      .then((dados: Avaliacao[]) => {
+        setDoCenario(dados);
+        setCarregando(false);
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError") setCarregando(false);
+      });
+    return () => controle.abort();
+  }, [cenario, vaga.id]);
   const ranking = useMemo(
-    () => ordenarRanking(rankingPadrao.map((a) => aplicarPesos(a, pesos))),
-    [rankingPadrao, pesos],
+    () => ordenarRanking((doCenario ?? rankingPadrao).map((a) => aplicarPesos(a, pesos))),
+    [doCenario, rankingPadrao, pesos],
   );
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_VAZIOS);
   const [selecionado, setSelecionado] = useState<string | null>(null);
@@ -81,6 +106,15 @@ export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; rank
     situacao: a.transporte.situacao,
     linhaId: linhaUsada(a),
   }));
+  function exportarCsv() {
+    const blob = new Blob([rankingParaCsv(vaga, visiveis)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ranking-${vaga.id}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
   function selecionar(id: string) {
     setSelecionado((atual) => (atual === id ? null : id));
     document.getElementById(`candidato-${id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -90,6 +124,7 @@ export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; rank
     <div className="mt-6 grid gap-6 lg:grid-cols-[240px_1fr] xl:grid-cols-[230px_minmax(0,1fr)_minmax(340px,36%)]">
       <div className="space-y-4">
       <PainelPesos valores={valores} efetivos={pesos} onChange={setValores} />
+      <PainelCenario cenario={cenario} onChange={setCenario} carregando={carregando} />
       <PainelFiltros
         filtros={filtros}
         onChange={setFiltros}
@@ -102,7 +137,17 @@ export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; rank
 
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Ranking de candidatos</h2>
+          <h2 className="text-lg font-semibold">
+            Ranking de candidatos
+            <button
+              type="button"
+              onClick={exportarCsv}
+              disabled={visiveis.length === 0}
+              className="ml-3 rounded-lg border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              ⬇ Exportar CSV
+            </button>
+          </h2>
           <div className="flex items-center gap-2 text-sm">
             <span className="text-zinc-500">Ordenar por</span>
             <div className="flex rounded-lg border border-zinc-200 bg-white p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
@@ -134,6 +179,7 @@ export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; rank
               key={a.candidato.id}
               a={a}
               pesos={pesos}
+              cenario={cenario}
               posicao={i + 1}
               vaga={vaga}
               selecionado={selecionado === a.candidato.id}
@@ -168,8 +214,10 @@ function LinhaRanking({
   selecionado,
   onSelecionar,
   pesos,
+  cenario,
 }: {
   pesos: Pesos;
+  cenario: Cenario;
   a: Avaliacao;
   posicao: number;
   vaga: Vaga;
@@ -187,18 +235,19 @@ function LinhaRanking({
       onClick={(e) => {
         if (!(e.target as HTMLElement).closest("button")) onSelecionar();
       }}
-      className={`cursor-pointer scroll-mt-24 rounded-2xl border bg-white p-5 shadow-sm transition dark:bg-zinc-900 ${
+      className={`cursor-pointer scroll-mt-24 rounded-2xl border bg-white p-3 shadow-sm transition sm:p-5 dark:bg-zinc-900 ${
         selecionado
           ? "border-amber-500 ring-2 ring-amber-400/60"
           : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-800"
       } ${inviavel && !selecionado ? "opacity-80" : ""}`}
     >
-      <div className="flex items-start gap-4">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-zinc-100 text-sm font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+      <div className="flex items-start gap-2 sm:gap-4">
+        <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-full sm:grid bg-zinc-100 text-sm font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
           {posicao}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-zinc-400 sm:hidden">#{posicao}</span>
             <Link href={`/candidato/${a.candidato.id}`} className="font-semibold hover:text-amber-700 hover:underline">
               {a.candidato.nome}
             </Link>
@@ -247,11 +296,11 @@ function LinhaRanking({
           )}
 
           <BarraScore a={a} />
-          <BotaoParecer vagaId={vaga.id} candidatoId={a.candidato.id} pesos={pesos} />
+          <BotaoParecer vagaId={vaga.id} candidatoId={a.candidato.id} pesos={pesos} cenario={cenario} />
         </div>
 
-        <div className="w-24 shrink-0 text-right">
-          <p className="text-3xl font-semibold tabular-nums">{a.score}</p>
+        <div className="w-14 shrink-0 text-right sm:w-24">
+          <p className="text-2xl font-semibold tabular-nums sm:text-3xl">{a.score}</p>
           <p className="text-xs text-zinc-500">score</p>
           {a.scorePotencial > a.score && (
             <p className="mt-2 text-sm font-medium text-sky-700 dark:text-sky-300">→ {a.scorePotencial}</p>

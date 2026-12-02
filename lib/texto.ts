@@ -42,7 +42,10 @@ export function textoParada(a: Avaliacao): string {
 export function textoTransporte(a: Avaliacao): string {
   const { ida, volta } = a.transporte;
   if (!ida) return a.transporte.motivos.join(" · ");
-  const partes = [ida.linha.nome, `parada a ${formatarDistancia(ida.distanciaM)}`, `chega ${ida.chegada}`, `${ida.folgaMin} min de folga`];
+  const trajeto = ida.baldeacao
+    ? `${ida.linha.nome} + ${ida.baldeacao.linha.nome} (baldeação, ${ida.baldeacao.esperaMin} min de espera)`
+    : ida.linha.nome;
+  const partes = [trajeto, `parada a ${formatarDistancia(ida.distanciaM)}`, `chega ${ida.chegada}`, `${ida.folgaMin} min de folga`];
   if (volta && !volta.naPorta) partes.push(`volta ${volta.partida}`);
   return partes.join(" · ");
 }

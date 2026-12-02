@@ -26,7 +26,7 @@ export default async function VagaPage({ params }: PageProps<"/vaga/[id]">) {
   return (
     <>
       <Cabecalho aba="vagas" />
-      <main className="mx-auto w-full max-w-[1680px] px-6 py-8">
+      <main className="mx-auto w-full max-w-[1680px] px-3 py-5 sm:px-6 sm:py-8">
         <Link href="/" className="text-sm text-zinc-500 hover:text-amber-700">← Todas as vagas</Link>
 
         <section className="mt-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">

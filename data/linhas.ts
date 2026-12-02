@@ -22,6 +22,10 @@ export const linhas: Linha[] = [
     ],
     partidasIda: ["04:40", "05:10", "06:20", "06:50", "13:00", "13:20"],
     partidasVolta: ["14:15", "14:40", "17:30", "17:50", "22:35"],
+    horariosFimDeSemana: {
+      sabado: { ida: ["06:20", "13:20"], volta: ["14:15", "22:35"] },
+      domingo: { ida: ["13:20"], volta: ["22:35"] },
+    },
   },
   {
     id: "L40",
@@ -35,6 +39,7 @@ export const linhas: Linha[] = [
     ],
     partidasIda: ["05:50", "06:30", "12:40"],
     partidasVolta: ["14:20", "17:40", "22:40"],
+    horariosFimDeSemana: { sabado: { ida: ["06:30", "12:40"], volta: ["14:20", "22:40"] } },
   },
   {
     id: "L12",
@@ -48,6 +53,7 @@ export const linhas: Linha[] = [
     ],
     partidasIda: ["05:00", "06:45", "13:15"],
     partidasVolta: ["14:10", "17:25", "22:30"],
+    horariosFimDeSemana: { sabado: { ida: ["06:45", "13:15"], volta: ["14:10", "22:30"] } },
   },
   {
     // Não passa na fábrica: prova que linha sem a PF nunca conta.
@@ -60,5 +66,6 @@ export const linhas: Linha[] = [
     ],
     partidasIda: ["05:30", "06:30"],
     partidasVolta: [],
+    horariosFimDeSemana: { sabado: { ida: ["06:30"], volta: [] } },
   },
 ];

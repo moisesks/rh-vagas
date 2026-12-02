@@ -60,6 +60,11 @@ export type Candidato = {
 
 export type Parada = { id: string; nome: string; lat: number; lng: number };
 
+/** Tipo de dia para os horários das linhas. Feriado usa os horários de domingo. */
+export type DiaServico = "util" | "sabado" | "domingo";
+
+export type HorariosDoDia = { ida: string[]; volta: string[] };
+
 export type Linha = {
   id: string;
   nome: string;
@@ -70,6 +75,8 @@ export type Linha = {
   partidasIda: string[];
   /** Partidas da Parada da fábrica, no sentido de volta ("HH:MM"). */
   partidasVolta: string[];
+  /** Horários de sábado e domingo/feriado; sem a chave, a linha não opera naquele dia. Dia útil usa os campos acima. */
+  horariosFimDeSemana?: Partial<Record<Exclude<DiaServico, "util">, HorariosDoDia>>;
 };
 
 export type TreinamentoInterno = {

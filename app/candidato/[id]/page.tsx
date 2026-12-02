@@ -39,7 +39,7 @@ export default async function CandidatoPage({ params }: PageProps<"/candidato/[i
   return (
     <>
       <Cabecalho aba="candidatos" />
-      <main className="mx-auto w-full max-w-6xl px-6 py-8">
+      <main className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
         <Link href="/candidatos" className="text-sm text-zinc-500 hover:text-amber-700">← Banco de candidatos</Link>
 
         <section className={`${card} mt-4`}>

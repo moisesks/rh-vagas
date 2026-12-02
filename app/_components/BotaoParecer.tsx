@@ -16,7 +16,7 @@ export function BotaoParecer({ vagaId, candidatoId, pesos, cenario }: { vagaId: 
       const r = await fetch("/api/parecer", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ vagaId, candidatoId, pesos, dia: cenario?.dia, baldeacao: cenario?.baldeacao }),
+        body: JSON.stringify({ vagaId, candidatoId, pesos, dia: cenario?.dia }),
       });
       if (!r.ok) throw new Error(String(r.status));
       setParecer((await r.json()) as Resposta);

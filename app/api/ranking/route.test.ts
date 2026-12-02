@@ -18,13 +18,6 @@ describe("GET /api/ranking", () => {
     expect(sab.transporte.situacao).toBe("Inviável");
   });
 
-  it("baldeação: C7 passa a chegar na V3 (Comercial)", async () => {
-    const sem = (await (await pedir("vaga=V3")).json()).find((a: AvaliacaoJson) => a.candidato.id === "C7");
-    const com = (await (await pedir("vaga=V3&baldeacao=1")).json()).find((a: AvaliacaoJson) => a.candidato.id === "C7");
-    expect(sem.transporte.situacao).toBe("Inviável");
-    expect(com.transporte.situacao).toBe("Apertado");
-  });
-
   it("404 para vaga desconhecida; dia inválido cai em dia útil", async () => {
     expect((await pedir("vaga=V99")).status).toBe(404);
     expect((await pedir("vaga=V1&dia=xyz")).status).toBe(200);

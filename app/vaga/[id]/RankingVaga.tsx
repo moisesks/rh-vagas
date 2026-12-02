@@ -60,15 +60,15 @@ export function RankingVaga({ vaga, ranking: rankingPadrao }: { vaga: Vaga; rank
     [valoresEfetivos],
   );
   const [cenario, setCenario] = useState<Cenario>(CENARIO_PADRAO);
-  const chaveCenario = `${cenario.dia}|${cenario.baldeacao ? 1 : 0}`;
-  const ehPadrao = cenario.dia === CENARIO_PADRAO.dia && cenario.baldeacao === CENARIO_PADRAO.baldeacao;
+  const chaveCenario = cenario.dia;
+  const ehPadrao = cenario.dia === CENARIO_PADRAO.dia;
   const [resultado, setResultado] = useState<{ chave: string; dados: Avaliacao[] } | null>(null);
   const doCenario = ehPadrao || resultado?.chave !== chaveCenario ? null : resultado.dados;
   const carregando = !ehPadrao && doCenario === null;
   useEffect(() => {
     if (ehPadrao) return;
     const controle = new AbortController();
-    fetch(`/api/ranking?vaga=${vaga.id}&dia=${cenario.dia}&baldeacao=${cenario.baldeacao ? 1 : 0}`, {
+    fetch(`/api/ranking?vaga=${vaga.id}&dia=${cenario.dia}`, {
       signal: controle.signal,
     })
       .then((r) => r.json())

@@ -15,17 +15,10 @@ export const IDA_APERTADA_MAX_MIN = 100;
 /** Turno cuja volta é noturna (desembarque na porta). */
 export const TURNO_VOLTA_NOTURNA = "2º turno";
 
-/** Espera mínima e máxima (min) na baldeação entre duas linhas. */
-export const BALDEACAO_ESPERA_MIN = 4;
-export const BALDEACAO_ESPERA_MAX = 30;
-/** Distância máxima (m, em linha reta) entre as duas paradas da baldeação. */
-export const BALDEACAO_DISTANCIA_MAX_M = 150;
 
 export type OpcoesTransporte = {
   /** Tipo de dia dos horários (padrão: dia útil). */
   dia?: DiaServico;
-  /** Aceita uma baldeação quando não há ônibus direto (padrão: não, só uma linha). */
-  baldeacao?: boolean;
 };
 
 /** Partidas da linha no dia. Dia útil usa os horários principais; fim de semana sem cadastro = não opera. */
@@ -51,8 +44,6 @@ export type Ida = {
   folgaMin: number;
   /** Caminhada + tempo dentro do ônibus (a folga não conta). */
   tempoIdaMin: number;
-  /** Presente quando a ida troca de linha: `linha` leva até a baldeação e esta segue até a fábrica. */
-  baldeacao?: { linha: Linha; parada: Parada; desembarque: string; esperaMin: number };
 };
 
 export type Volta = {
@@ -61,8 +52,6 @@ export type Volta = {
   esperaMin: number;
   /** Volta noturna: o ônibus desvia e deixa o candidato na porta de casa. */
   naPorta: boolean;
-  /** Volta com troca de linha: o horário da conexão em casa não é modelado. */
-  comBaldeacao?: boolean;
 };
 
 export type Transporte = {
@@ -135,53 +124,6 @@ function melhorOpcao(opcoes: Ida[]): Ida | null {
   return [...opcoes].sort((a, b) => classe(a) - classe(b) || a.tempoIdaMin - b.tempoIdaMin)[0] ?? null;
 }
 
-/**
- * Ida com uma baldeação: pega a linha A perto de casa, desce numa parada que fica a até
- * BALDEACAO_DISTANCIA_MAX_M de uma parada da linha B, e segue na B até a fábrica.
- */
-function melhorIdaComBaldeacao(casa: Local, turno: Turno, linhas: Linha[], dia: DiaServico): Ida | null {
-  const limite = paraMinutos(turno.entrada) - FOLGA_MINIMA_MIN;
-  const opcoes: Ida[] = [];
-  for (const a of linhas) {
-    for (const p of a.paradas) {
-      const distanciaM = distanciaAPeM(casa, p.parada);
-      if (p.parada.id === PARADA_FABRICA.id || distanciaM > MAX_CAMINHADA_M) continue;
-      for (const t of a.paradas) {
-        if (t.offset <= p.offset || t.parada.id === PARADA_FABRICA.id) continue;
-        for (const b of linhas) {
-          const fimB = offsetFabrica(b);
-          if (b === a || fimB === null) continue;
-          for (const tb of b.paradas) {
-            if (tb.offset >= fimB || tb.parada.id === PARADA_FABRICA.id) continue;
-            if (tb.parada.id !== t.parada.id && distanciaRetaM(t.parada, tb.parada) > BALDEACAO_DISTANCIA_MAX_M) continue;
-            for (const depA of horariosDoDia(a, dia).ida.map(paraMinutos)) {
-              const desembarque = depA + t.offset;
-              for (const depB of horariosDoDia(b, dia).ida.map(paraMinutos)) {
-                const espera = depB + tb.offset - desembarque;
-                const chegada = depB + fimB;
-                if (espera < BALDEACAO_ESPERA_MIN || espera > BALDEACAO_ESPERA_MAX || chegada > limite) continue;
-                const caminhadaMin = distanciaM / VELOCIDADE_A_PE_M_POR_MIN;
-                opcoes.push({
-                  linha: a,
-                  parada: p.parada,
-                  distanciaM,
-                  caminhadaMin,
-                  embarque: paraHorario(depA + p.offset),
-                  chegada: paraHorario(chegada),
-                  folgaMin: paraMinutos(turno.entrada) - chegada,
-                  tempoIdaMin: Math.round(caminhadaMin + chegada - (depA + p.offset)),
-                  baldeacao: { linha: b, parada: tb.parada, desembarque: paraHorario(desembarque), esperaMin: espera },
-                });
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  return melhorOpcao(opcoes);
-}
-
 function melhorVolta(casa: Local, turno: Turno, linhas: Linha[], linhaIda: Linha | null, dia: DiaServico): Volta | null {
   const saida = paraMinutos(turno.saida);
   const naPorta = turno.id === TURNO_VOLTA_NOTURNA;
@@ -202,19 +144,6 @@ function melhorVolta(casa: Local, turno: Turno, linhas: Linha[], linhaIda: Linha
   return opcoes[0] ?? null;
 }
 
-/** Volta de quem faz baldeação: sai da fábrica pela linha B e troca para a A perto de casa. */
-function voltaComBaldeacao(casa: Local, turno: Turno, ida: Ida, dia: DiaServico): Volta | null {
-  const b = ida.baldeacao!.linha;
-  const saida = paraMinutos(turno.saida);
-  const naPorta = turno.id === TURNO_VOLTA_NOTURNA;
-  const alcance = naPorta ? MAX_DESVIO_NOTURNO_M : MAX_CAMINHADA_M;
-  if (distanciaAPeM(casa, ida.parada) > alcance) return null;
-  const partidas = horariosDoDia(b, dia).volta.map(paraMinutos).filter((m) => m >= saida && m - saida <= MAX_ESPERA_VOLTA_MIN);
-  if (partidas.length === 0) return null;
-  const partida = Math.min(...partidas);
-  return { linha: b, partida: paraHorario(partida), esperaMin: partida - saida, naPorta, comBaldeacao: true };
-}
-
 export function paradaMaisProxima(casa: Local, linhas: Linha[] = linhasPadrao) {
   let melhor: Transporte["paradaReferencia"] = null;
   for (const linha of linhas) {
@@ -230,13 +159,10 @@ export function avaliarTransporte(
   casa: Local,
   turno: Turno,
   linhas: Linha[] = linhasPadrao,
-  { dia = "util", baldeacao = false }: OpcoesTransporte = {},
+  { dia = "util" }: OpcoesTransporte = {},
 ): Transporte {
-  let ida = melhorIda(casa, turno, linhas, dia);
-  if (!ida && baldeacao) ida = melhorIdaComBaldeacao(casa, turno, linhas, dia);
-  const volta = ida?.baldeacao
-    ? voltaComBaldeacao(casa, turno, ida, dia)
-    : melhorVolta(casa, turno, linhas, ida?.linha ?? null, dia);
+  const ida = melhorIda(casa, turno, linhas, dia);
+  const volta = melhorVolta(casa, turno, linhas, ida?.linha ?? null, dia);
   const paradaReferencia = ida
     ? { parada: ida.parada, linha: ida.linha, distanciaM: ida.distanciaM }
     : paradaMaisProxima(casa, linhas);
@@ -257,9 +183,6 @@ export function avaliarTransporte(
   if (motivos.length > 0) return { situacao: "Inviável", ida, volta, motivos, paradaReferencia };
 
   const apertos: string[] = [];
-  if (ida!.baldeacao) {
-    apertos.push(`Baldeação na ${ida!.baldeacao.parada.nome} (espera de ${ida!.baldeacao.esperaMin} min)`);
-  }
   if (ida!.folgaMin < FOLGA_VIAVEL_MIN) apertos.push(`Folga de só ${ida!.folgaMin} min`);
   if (ida!.tempoIdaMin > IDA_VIAVEL_MAX_MIN) apertos.push(`Ida de ${ida!.tempoIdaMin} min`);
   if (volta!.esperaMin > ESPERA_VOLTA_CONFORTAVEL_MIN) apertos.push(`Espera de ${volta!.esperaMin} min na volta`);

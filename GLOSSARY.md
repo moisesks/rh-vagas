@@ -57,9 +57,6 @@ Minutos entre a chegada do ônibus na **Parada da fábrica** e a entrada do **Tu
 A volta do 2º turno, em que o ônibus desvia da rota para deixar o **Candidato** na porta de casa, por segurança; só existe se a casa fica perto o bastante de alguma **Parada** da **Linha**.
 _Avoid_: Fretado, desembarque especial
 
-**Baldeação**:
-Troca de **Linha** no caminho até a fábrica. Só é considerada quando o recrutador liga a opção e não há ônibus direto; nunca conta como Viável.
-
 **Dia de serviço**:
 Tipo de dia dos horários das **Linhas**: dia útil, sábado ou domingo/feriado (feriado usa os horários de domingo).
 

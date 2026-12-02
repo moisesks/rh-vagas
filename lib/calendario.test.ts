@@ -28,33 +28,3 @@ describe("dia de serviço", () => {
     expect(sab.score).toBeLessThan(util.score);
   });
 });
-
-describe("baldeação", () => {
-  const comercial = turnos["Comercial"];
-
-  it("por padrão só uma linha: C7 (só Linha 08) é inviável", () => {
-    expect(avaliarTransporte(casa("C7"), comercial).situacao).toBe("Inviável");
-  });
-
-  it("com baldeação, C7 chega no Comercial: Linha 08 + Linha 25 em Novo Hamburgo Centro", () => {
-    const t = avaliarTransporte(casa("C7"), comercial, undefined, { baldeacao: true });
-    expect(t.ida?.linha.id).toBe("L08");
-    expect(t.ida?.baldeacao?.linha.id).toBe("L25");
-    expect(t.ida?.baldeacao?.esperaMin).toBeGreaterThanOrEqual(4);
-    expect(t.ida?.folgaMin).toBeGreaterThanOrEqual(10);
-    // Baldeação nunca é Viável: é sempre Apertado, com o motivo.
-    expect(t.situacao).toBe("Apertado");
-    expect(t.motivos.join(" ")).toContain("Baldeação");
-    expect(t.volta?.comBaldeacao).toBe(true);
-  });
-
-  it("não usa baldeação quando há ônibus direto", () => {
-    const t = avaliarTransporte(casa("C1"), turnos["1º turno"], undefined, { baldeacao: true });
-    expect(t.ida?.baldeacao).toBeUndefined();
-    expect(t.situacao).toBe("Viável");
-  });
-
-  it("no 1º turno nem a baldeação resolve para C7 (conexão chega tarde)", () => {
-    expect(avaliarTransporte(casa("C7"), turnos["1º turno"], undefined, { baldeacao: true }).situacao).toBe("Inviável");
-  });
-});

@@ -13,12 +13,11 @@ export type RespostaParecer = { texto: string; fonte: "ia" | "template" };
  * só explica números que o código já calculou.
  */
 export async function POST(request: Request) {
-  const { vagaId, candidatoId, pesos, dia, baldeacao } = (await request.json().catch(() => ({}))) as {
+  const { vagaId, candidatoId, pesos, dia } = (await request.json().catch(() => ({}))) as {
     vagaId?: string;
     candidatoId?: string;
     pesos?: Partial<Pesos>;
     dia?: DiaServico;
-    baldeacao?: boolean;
   };
   const vaga = vagas.find((v) => v.id === vagaId);
   const candidato = candidatos.find((c) => c.id === candidatoId);
@@ -26,7 +25,6 @@ export async function POST(request: Request) {
 
   const base = avaliarCandidato(vaga, candidato, {
     dia: dia === "sabado" || dia === "domingo" ? dia : "util",
-    baldeacao: baldeacao === true,
   });
   // Usa os mesmos pesos que o recrutador vê na tela.
   const avaliacao = pesos ? aplicarPesos(base, normalizarPesos(pesos)) : base;

@@ -2,8 +2,8 @@
 
 import type { DiaServico } from "@/lib/tipos";
 
-export type Cenario = { dia: DiaServico; baldeacao: boolean };
-export const CENARIO_PADRAO: Cenario = { dia: "util", baldeacao: false };
+export type Cenario = { dia: DiaServico };
+export const CENARIO_PADRAO: Cenario = { dia: "util" };
 
 const DIAS: { id: DiaServico; rotulo: string }[] = [
   { id: "util", rotulo: "Dia útil" },
@@ -39,18 +39,6 @@ export function PainelCenario({
           </button>
         ))}
       </div>
-      <label className="mt-3 flex items-start gap-2 text-xs text-zinc-700 dark:text-zinc-300">
-        <input
-          type="checkbox"
-          checked={cenario.baldeacao}
-          onChange={(e) => onChange({ ...cenario, baldeacao: e.target.checked })}
-          className="mt-0.5 accent-amber-500"
-        />
-        <span>
-          Aceitar baldeação entre linhas
-          <span className="block text-zinc-500">Só quando não há ônibus direto; nunca conta como Viável.</span>
-        </span>
-      </label>
     </section>
   );
 }

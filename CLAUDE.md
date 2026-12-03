@@ -14,4 +14,8 @@ Default five-role vocabulary (needs-triage, needs-info, ready-for-agent, ready-f
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Commits
+
+Não adicione a linha `Co-Authored-By: Claude ...` nas mensagens de commit: o Claude não deve aparecer como coautor.
+
 @AGENTS.md

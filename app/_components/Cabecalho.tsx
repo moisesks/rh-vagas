@@ -2,6 +2,7 @@ import Link from "next/link";
 import { empresa } from "@/data/empresa";
 import { Navegacao } from "./Navegacao";
 import { SeletorPerfil } from "./SeletorPerfil";
+import { SeletorTema } from "./SeletorTema";
 
 type Aba = "vagas" | "candidatos";
 
@@ -22,6 +23,7 @@ export function Cabecalho({ aba }: { aba: Aba }) {
           <span className="hidden rounded-full bg-zinc-100 px-3 py-1 text-xs text-zinc-500 lg:block dark:bg-zinc-900">
             Protótipo · dados fictícios
           </span>
+          <SeletorTema />
           <SeletorPerfil />
         </div>
       </div>

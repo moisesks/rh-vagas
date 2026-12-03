@@ -27,11 +27,11 @@ export function SeletorPerfil() {
 
   return (
     <label className="flex items-center gap-1.5 text-xs text-zinc-500">
-      <span className="hidden sm:inline">Entrar como</span>
+      <span className="hidden 2xl:inline">Entrar como</span>
       <select
         value={valor}
         onChange={(e) => escolher(e.target.value)}
-        className="max-w-36 rounded-md border border-zinc-200 bg-white px-1.5 py-1 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 sm:max-w-none"
+        className="max-w-36 rounded-md border border-zinc-200 bg-white px-1.5 py-1 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 xl:max-w-44"
         aria-label="Perfil (simulado)"
       >
         <option value="recrutador">Recrutador</option>

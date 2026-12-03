@@ -18,4 +18,6 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 Não adicione a linha `Co-Authored-By: Claude ...` nas mensagens de commit: o Claude não deve aparecer como coautor.
 
+Também não adicione a linha `Claude-Session: ...` (link da sessão) em mensagens de commit nem em descrições de PR.
+
 @AGENTS.md

@@ -34,3 +34,17 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Assistente IA (NVIDIA)
+
+A aba **Assistente IA** usa a API gratuita da NVIDIA ([build.nvidia.com](https://build.nvidia.com)), compatível com a da OpenAI.
+
+1. Gere uma chave em build.nvidia.com (começa com `nvapi-`).
+2. Na Vercel, em **Settings → Environment Variables**, crie `NVIDIA_API_KEY` com a chave e faça um novo deploy.
+3. Opcional: `NVIDIA_MODELO` troca o modelo (padrão `nvidia/nemotron-3.5-lightning-30b-a3b`).
+
+A chave fica só no servidor (`app/api/assistente/route.ts`). Sem ela, a aba responde com uma triagem simulada.
+
+## Login
+
+O login é simulado: a tela `/login` só pede para escolher o perfil e clicar em **Continuar**. Nada é verificado.

@@ -36,7 +36,19 @@ export function lerPerfil(texto: string | null, idsValidos: string[]): Perfil {
 
 /** Rota que o perfil pode abrir; se não pode, para onde mandar. */
 export function rotaPermitida(p: Perfil, caminho: string): string | null {
+  if (caminho === "/login") return null;
   if (p.tipo !== "candidato") return null;
   const propria = `/candidato/${p.candidatoId}`;
   return caminho === propria ? null : propria;
 }
+
+/** Página inicial de cada perfil depois do login (simulado). */
+export function rotaInicial(p: Perfil): string {
+  return p.tipo === "candidato" ? `/candidato/${p.candidatoId}` : "/painel";
+}
+
+export const ROTULO_PERFIL: Record<Perfil["tipo"], string> = {
+  recrutador: "Recrutador",
+  gestor: "Gestor (só leitura)",
+  candidato: "Candidato",
+};

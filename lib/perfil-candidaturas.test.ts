@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { alternarCandidatura, candidaturasEfetivas, lerSubstituicoes } from "./candidaturas";
-import { lerPerfil, permissoes, rotaPermitida } from "./perfil";
+import { lerPerfil, permissoes, rotaInicial, rotaPermitida } from "./perfil";
 
 describe("candidaturas registradas", () => {
   it("sem substituição, vale a lista dos dados de exemplo", () => {
@@ -48,5 +48,15 @@ describe("perfil simulado", () => {
     expect(rotaPermitida(c, "/vaga/V1")).toBe("/candidato/C2");
     expect(rotaPermitida(c, "/candidato/C2")).toBeNull();
     expect(rotaPermitida({ tipo: "gestor" }, "/vaga/V1")).toBeNull();
+    // A tela de login fica aberta para todos.
+    expect(rotaPermitida(c, "/login")).toBeNull();
+  });
+});
+
+describe("login simulado", () => {
+  it("manda cada perfil para a sua página inicial", () => {
+    expect(rotaInicial({ tipo: "recrutador" })).toBe("/painel");
+    expect(rotaInicial({ tipo: "gestor" })).toBe("/painel");
+    expect(rotaInicial({ tipo: "candidato", candidatoId: "C3" })).toBe("/candidato/C3");
   });
 });

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Modo escuro pela classe `.dark` no <html> (escolhida no SeletorTema). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #f5f6f8;
   --foreground: #18181b;
@@ -12,11 +15,14 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b0b0d;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  --background: #0b0b0d;
+  --foreground: #ededed;
+  color-scheme: dark;
 }
 
 body {

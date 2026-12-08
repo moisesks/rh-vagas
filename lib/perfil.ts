@@ -7,16 +7,18 @@ export type Permissoes = {
   registrarCandidatura: boolean;
   editarPesos: boolean;
   verTodosOsCandidatos: boolean;
+  /** Criar, mudar e desligar automações (só o RH). */
+  editarAutomacoes: boolean;
 };
 
 export function permissoes(p: Perfil): Permissoes {
   switch (p.tipo) {
     case "recrutador":
-      return { registrarCandidatura: true, editarPesos: true, verTodosOsCandidatos: true };
+      return { registrarCandidatura: true, editarPesos: true, verTodosOsCandidatos: true, editarAutomacoes: true };
     case "gestor":
-      return { registrarCandidatura: false, editarPesos: false, verTodosOsCandidatos: true };
+      return { registrarCandidatura: false, editarPesos: false, verTodosOsCandidatos: true, editarAutomacoes: false };
     case "candidato":
-      return { registrarCandidatura: false, editarPesos: false, verTodosOsCandidatos: false };
+      return { registrarCandidatura: false, editarPesos: false, verTodosOsCandidatos: false, editarAutomacoes: false };
   }
 }
 

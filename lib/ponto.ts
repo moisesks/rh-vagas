@@ -54,7 +54,11 @@ export type EspelhoDia = {
   previstoFim: number;
   /** Tempo entre a entrada e a saída batidas; null sem as duas. */
   jornadaMin: number | null;
-  /** Além do turno, já descontada a tolerância; 0 dentro dela. */
+  /** Minutos além do turno, sem tolerância (negativo se saiu antes); 0 sem entrada e saída. */
+  alemDoTurnoMin: number;
+  /** Minutos entre o início do turno e a entrada, sem tolerância; 0 sem entrada. */
+  atrasoBrutoMin: number;
+  /** Além do turno, já descontada a tolerância da CLT; 0 dentro dela. */
   horaExtraMin: number;
   atrasoMin: number;
 };
@@ -92,148 +96,212 @@ export function espelhoDoDia(
     previstoInicio,
     previstoFim,
     jornadaMin,
+    alemDoTurnoMin: alemDoTurno,
+    atrasoBrutoMin: atraso,
     horaExtraMin: alemDoTurno > TOLERANCIA_MIN ? alemDoTurno : 0,
     atrasoMin: atraso > TOLERANCIA_MIN ? atraso : 0,
   };
 }
 
-export type RegraAgente = "SAIDA_NAO_BATIDA" | "CAFE_DEPOIS_DO_PONTO" | "SEM_PONTO" | "HORA_EXTRA" | "ATRASO";
+/** O que faz uma automação disparar. */
+export type Gatilho = "SAIDA_NAO_BATIDA" | "CAFE_DEPOIS_DO_PONTO" | "SEM_PONTO" | "HORA_EXTRA" | "ATRASO";
+/** Ação da automação: para quem vai o e-mail. O primeiro marcado vai no "Para", os outros em cópia. */
+export type Destinatario = "colaborador" | "gestor" | "rh";
 
-export const REGRAS: Record<RegraAgente, { titulo: string; quando: string; avisa: string }> = {
+export type Automacao = {
+  id: string;
+  nome: string;
+  ativa: boolean;
+  gatilho: Gatilho;
+  /** Minutos do gatilho (prazo, janela ou tolerância); ignorado quando o gatilho não tem parâmetro. */
+  minutos: number;
+  /** Só colaboradores deste setor; null para todos. */
+  setor: string | null;
+  destinatarios: Destinatario[];
+};
+
+export const DESTINATARIOS: Record<Destinatario, string> = {
+  colaborador: "Colaborador",
+  gestor: "Gestor do setor",
+  rh: "RH",
+};
+
+export const GATILHOS: Record<
+  Gatilho,
+  { titulo: string; quando: (min: number) => string; parametro: string | null; padraoMin: number }
+> = {
   SAIDA_NAO_BATIDA: {
     titulo: "Esqueceu a saída",
-    quando: `Bateu a entrada e, ${PRAZO_SAIDA_MIN} min depois do fim do turno, ainda não bateu a saída.`,
-    avisa: "Colaborador, com cópia para o gestor",
+    quando: (m) => `Bateu a entrada e, ${m} min depois do fim do turno, ainda não bateu a saída.`,
+    parametro: "Esperar, depois do fim do turno (min)",
+    padraoMin: 30,
   },
   CAFE_DEPOIS_DO_PONTO: {
     titulo: "Café depois do ponto",
-    quando: `Passou no refeitório até ${JANELA_CAFE_MIN} min depois de bater a entrada. O certo é tomar café antes e bater o ponto depois.`,
-    avisa: "Colaborador, com cópia para o gestor",
+    quando: (m) =>
+      `Passou no refeitório até ${m} min depois de bater a entrada. O certo é tomar café antes e bater o ponto depois.`,
+    parametro: "Janela depois da entrada (min)",
+    padraoMin: 60,
   },
   SEM_PONTO: {
     titulo: "Entrou sem bater ponto",
-    quando: "O crachá passou na catraca, mas não há nenhum ponto no dia.",
-    avisa: "Colaborador, com cópia para o RH",
+    quando: () => "O crachá passou na catraca, mas não há nenhum ponto no dia.",
+    parametro: null,
+    padraoMin: 0,
   },
   HORA_EXTRA: {
-    titulo: "Hora extra para aprovar",
-    quando: `A jornada passou do turno em mais de ${TOLERANCIA_MIN} min.`,
-    avisa: "Gestor",
+    titulo: "Hora extra",
+    quando: (m) => `A jornada passou do turno em mais de ${m} min.`,
+    parametro: "Tolerância (min)",
+    padraoMin: TOLERANCIA_MIN,
   },
   ATRASO: {
     titulo: "Atraso",
-    quando: `Bateu a entrada mais de ${TOLERANCIA_MIN} min depois do início do turno.`,
-    avisa: "Gestor",
+    quando: (m) => `Bateu a entrada mais de ${m} min depois do início do turno.`,
+    parametro: "Tolerância (min)",
+    padraoMin: TOLERANCIA_MIN,
   },
 };
 
+/** As automações com que o sistema começa; o RH pode mudar tudo na tela de Automações. */
+export const AUTOMACOES_PADRAO: Automacao[] = [
+  { id: "A1", nome: "Cobrar saída esquecida", ativa: true, gatilho: "SAIDA_NAO_BATIDA", minutos: PRAZO_SAIDA_MIN, setor: null, destinatarios: ["colaborador", "gestor"] },
+  { id: "A2", nome: "Café antes do ponto", ativa: true, gatilho: "CAFE_DEPOIS_DO_PONTO", minutos: JANELA_CAFE_MIN, setor: null, destinatarios: ["colaborador", "gestor"] },
+  { id: "A3", nome: "Entrada sem ponto", ativa: true, gatilho: "SEM_PONTO", minutos: 0, setor: null, destinatarios: ["colaborador", "rh"] },
+  { id: "A4", nome: "Aprovar hora extra", ativa: true, gatilho: "HORA_EXTRA", minutos: TOLERANCIA_MIN, setor: null, destinatarios: ["gestor"] },
+  { id: "A5", nome: "Avisar atraso", ativa: true, gatilho: "ATRASO", minutos: TOLERANCIA_MIN, setor: null, destinatarios: ["gestor"] },
+];
+
 export type EmailAgente = {
-  regra: RegraAgente;
+  automacao: string;
+  gatilho: Gatilho;
   matricula: string;
   para: string;
   cc: string[];
   assunto: string;
   corpo: string;
+  /** Minutos que entram no rótulo (hora extra, atraso); 0 quando não se aplica. */
+  minutos: number;
 };
 
-/**
- * O agente de ponto: olha o espelho de cada colaborador e escreve os e-mails de aviso.
- * `agora` decide se a saída já deveria ter sido batida.
- */
-export function rodarAgente(espelhos: EspelhoDia[], agora: string, emailRh: string): EmailAgente[] {
-  const emails: EmailAgente[] = [];
-  const agoraMin = emMinutos(agora);
+type Ocorrencia = { assunto: string; paraColaborador: string; paraGestao: string; minutos: number };
 
-  for (const e of espelhos) {
-    const c = e.colaborador;
-    const primeiroNome = c.nome.split(" ")[0];
-    const dia = e.linhaDoTempo[0]?.horario.slice(0, 10).split("-").reverse().join("/") ?? "";
-    const assinatura = "\n\nMensagem automática do agente de ponto. Em caso de dúvida, procure o RH.";
-
-    if (e.entrada && !e.saida && agoraMin > e.previstoFim + PRAZO_SAIDA_MIN) {
-      const catracaDepois = e.linhaDoTempo.find(
-        (p) => p.local.tipo === "CATRACA" && p.horario > e.entrada!.horario,
-      );
-      emails.push({
-        regra: "SAIDA_NAO_BATIDA",
-        matricula: c.matricula,
-        para: c.email,
-        cc: [c.emailGestor],
+/** Confere um gatilho no espelho de um colaborador; null se não disparou. */
+function verificar(g: Gatilho, min: number, e: EspelhoDia, agoraMin: number): Ocorrencia | null {
+  const c = e.colaborador;
+  const dia = e.linhaDoTempo[0]?.horario.slice(0, 10).split("-").reverse().join("/") ?? "";
+  const turno = `${paraHorario(e.previstoInicio % 1440)} a ${paraHorario(e.previstoFim % 1440)}`;
+  switch (g) {
+    case "SAIDA_NAO_BATIDA": {
+      if (!e.entrada || e.saida || agoraMin <= e.previstoFim + min) return null;
+      const ent = e.entrada;
+      const catraca = e.linhaDoTempo.find((p) => p.local.tipo === "CATRACA" && p.horario > ent.horario);
+      const viu = catraca ? ` O crachá passou na ${catraca.local.nome} às ${hora(catraca.horario)}.` : "";
+      return {
         assunto: `Ponto de ${dia}: falta a saída`,
-        corpo:
-          `Olá, ${primeiroNome}. Você bateu a entrada às ${hora(e.entrada.horario)} (${e.entrada.local.nome}), mas não há saída registrada.` +
-          (catracaDepois
-            ? ` O crachá passou na ${catracaDepois.local.nome} às ${hora(catracaDepois.horario)}.`
-            : "") +
-          ` Peça ao seu gestor o ajuste do ponto.` +
-          assinatura,
-      });
+        paraColaborador: `Você bateu a entrada às ${hora(ent.horario)} (${ent.local.nome}), mas não há saída registrada.${viu} Peça ao seu gestor o ajuste do ponto.`,
+        paraGestao: `${c.nome} bateu a entrada às ${hora(ent.horario)} (${ent.local.nome}), mas não há saída registrada.${viu} Ajuste o ponto.`,
+        minutos: 0,
+      };
     }
-
-    if (e.entrada) {
+    case "CAFE_DEPOIS_DO_PONTO": {
+      if (!e.entrada) return null;
       const entradaMin = emMinutos(e.entrada.horario);
       const cafe = e.linhaDoTempo.find((p) => {
-        if (p.local.tipo !== "REFEITORIO") return false;
         const depois = emMinutos(p.horario) - entradaMin;
-        return depois > 0 && depois <= JANELA_CAFE_MIN;
+        return p.local.tipo === "REFEITORIO" && depois > 0 && depois <= min;
       });
-      if (cafe) {
-        emails.push({
-          regra: "CAFE_DEPOIS_DO_PONTO",
-          matricula: c.matricula,
-          para: c.email,
-          cc: [c.emailGestor],
-          assunto: `Ponto de ${dia}: café depois da entrada`,
-          corpo:
-            `Olá, ${primeiroNome}. Você bateu o ponto às ${hora(e.entrada.horario)} e passou no refeitório às ${hora(cafe.horario)}.` +
-            ` O combinado é tomar o café antes e bater o ponto depois, já pronto para começar no posto.` +
-            assinatura,
-        });
-      }
+      if (!cafe) return null;
+      return {
+        assunto: `Ponto de ${dia}: café depois da entrada`,
+        paraColaborador: `Você bateu o ponto às ${hora(e.entrada.horario)} e passou no refeitório às ${hora(cafe.horario)}. O combinado é tomar o café antes e bater o ponto depois, já pronto para começar no posto.`,
+        paraGestao: `${c.nome} bateu o ponto às ${hora(e.entrada.horario)} e passou no refeitório às ${hora(cafe.horario)}, depois da entrada.`,
+        minutos: 0,
+      };
     }
-
-    if (!e.entrada && e.linhaDoTempo.some((p) => p.local.tipo === "CATRACA")) {
-      const catraca = e.linhaDoTempo.find((p) => p.local.tipo === "CATRACA")!;
-      emails.push({
-        regra: "SEM_PONTO",
-        matricula: c.matricula,
-        para: c.email,
-        cc: [emailRh],
+    case "SEM_PONTO": {
+      const catraca = e.linhaDoTempo.find((p) => p.local.tipo === "CATRACA");
+      if (e.entrada || !catraca) return null;
+      return {
         assunto: `Ponto de ${dia}: nenhuma marcação`,
-        corpo:
-          `Olá, ${primeiroNome}. O seu crachá passou na ${catraca.local.nome} às ${hora(catraca.horario)}, mas não há ponto batido no dia.` +
-          ` Procure o RH para registrar a jornada.` +
-          assinatura,
-      });
+        paraColaborador: `O seu crachá passou na ${catraca.local.nome} às ${hora(catraca.horario)}, mas não há ponto batido no dia. Procure o RH para registrar a jornada.`,
+        paraGestao: `O crachá de ${c.nome} passou na ${catraca.local.nome} às ${hora(catraca.horario)}, mas não há ponto batido no dia.`,
+        minutos: 0,
+      };
     }
-
-    if (e.horaExtraMin > 0 && e.entrada && e.saida) {
-      emails.push({
-        regra: "HORA_EXTRA",
-        matricula: c.matricula,
-        para: c.emailGestor,
-        cc: [],
-        assunto: `Hora extra para aprovar: ${c.nome} (${formatarDuracao(e.horaExtraMin)})`,
-        corpo:
-          `${c.nome} (${c.setor}, ${c.turno}) bateu ${hora(e.entrada.horario)} a ${hora(e.saida.horario)},` +
-          ` ${formatarDuracao(e.horaExtraMin)} além do turno (${paraHorario(e.previstoInicio % 1440)} a ${paraHorario(e.previstoFim % 1440)}).` +
-          ` Aprove ou recuse a hora extra no sistema de ponto.` +
-          assinatura,
-      });
+    case "HORA_EXTRA": {
+      if (!e.entrada || !e.saida || e.alemDoTurnoMin <= min) return null;
+      const extra = formatarDuracao(e.alemDoTurnoMin);
+      return {
+        assunto: `Hora extra para aprovar: ${c.nome} (${extra})`,
+        paraColaborador: `Você bateu ${hora(e.entrada.horario)} a ${hora(e.saida.horario)}, ${extra} além do turno (${turno}). A hora extra vai para aprovação do seu gestor.`,
+        paraGestao: `${c.nome} (${c.setor}, ${c.turno}) bateu ${hora(e.entrada.horario)} a ${hora(e.saida.horario)}, ${extra} além do turno (${turno}). Aprove ou recuse a hora extra no sistema de ponto.`,
+        minutos: e.alemDoTurnoMin,
+      };
     }
+    case "ATRASO": {
+      if (!e.entrada || e.atrasoBrutoMin <= min) return null;
+      const atraso = formatarDuracao(e.atrasoBrutoMin);
+      return {
+        assunto: `Atraso: ${c.nome} (${atraso})`,
+        paraColaborador: `Você bateu a entrada às ${hora(e.entrada.horario)}; o turno começa às ${paraHorario(e.previstoInicio % 1440)}.`,
+        paraGestao: `${c.nome} (${c.setor}) bateu a entrada às ${hora(e.entrada.horario)}; o turno começa às ${paraHorario(e.previstoInicio % 1440)}.`,
+        minutos: e.atrasoBrutoMin,
+      };
+    }
+  }
+}
 
-    if (e.atrasoMin > 0 && e.entrada) {
+const ASSINATURA = "\n\nMensagem automática do agente de ponto. Em caso de dúvida, procure o RH.";
+
+/**
+ * O agente de ponto: para cada colaborador, roda as automações ativas na ordem e escreve os e-mails.
+ * `agora` decide se a saída já deveria ter sido batida.
+ */
+export function rodarAutomacoes(
+  automacoes: Automacao[],
+  espelhos: EspelhoDia[],
+  agora: string,
+  emailRh: string,
+): EmailAgente[] {
+  const emails: EmailAgente[] = [];
+  const agoraMin = emMinutos(agora);
+  const ativas = automacoes.filter((a) => a.ativa && a.destinatarios.length > 0);
+  for (const e of espelhos) {
+    const c = e.colaborador;
+    for (const a of ativas) {
+      if (a.setor && a.setor !== c.setor) continue;
+      const o = verificar(a.gatilho, a.minutos, e, agoraMin);
+      if (!o) continue;
+      const enderecos = { colaborador: c.email, gestor: c.emailGestor, rh: emailRh };
+      const [para, ...cc] = a.destinatarios.map((d) => enderecos[d]);
+      const texto = a.destinatarios[0] === "colaborador" ? `Olá, ${c.nome.split(" ")[0]}. ${o.paraColaborador}` : o.paraGestao;
       emails.push({
-        regra: "ATRASO",
+        automacao: a.nome,
+        gatilho: a.gatilho,
         matricula: c.matricula,
-        para: c.emailGestor,
-        cc: [],
-        assunto: `Atraso: ${c.nome} (${formatarDuracao(e.atrasoMin)})`,
-        corpo:
-          `${c.nome} (${c.setor}) bateu a entrada às ${hora(e.entrada.horario)}; o turno começa às ${paraHorario(e.previstoInicio % 1440)}.` +
-          assinatura,
+        para,
+        cc,
+        assunto: o.assunto,
+        corpo: texto + ASSINATURA,
+        minutos: o.minutos,
       });
     }
   }
   return emails;
+}
+
+/** Lê as automações salvas; texto ausente ou inválido volta para as padrão. */
+export function lerAutomacoes(texto: string | null): Automacao[] {
+  if (!texto) return AUTOMACOES_PADRAO;
+  try {
+    const lista = JSON.parse(texto) as Automacao[];
+    const valida = (a: Automacao) =>
+      typeof a.id === "string" && typeof a.nome === "string" && a.gatilho in GATILHOS &&
+      Number.isFinite(a.minutos) && Array.isArray(a.destinatarios) &&
+      a.destinatarios.every((d) => d in DESTINATARIOS);
+    return Array.isArray(lista) && lista.every(valida) ? lista : AUTOMACOES_PADRAO;
+  } catch {
+    return AUTOMACOES_PADRAO;
+  }
 }

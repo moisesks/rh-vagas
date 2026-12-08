@@ -98,4 +98,12 @@ _Avoid_: Batida, marcação (quando não for no relógio de ponto)
 Tempo entre a entrada e a saída que passa do **Turno** em mais de 10 minutos (tolerância da CLT, art. 58, § 1º). Acima da tolerância, conta inteiro.
 
 **Agente de ponto**:
-Rotina que confere as **Passagens** do dia contra regras (saída não batida, café depois do ponto, entrada sem ponto, hora extra, atraso) e escreve os e-mails de aviso.
+Rotina que roda as **Automações** ligadas sobre as **Passagens** do dia e escreve os e-mails de aviso.
+
+**Automação**:
+Regra montada pelo RH: um **Gatilho**, com parâmetro em minutos e filtro de setor opcional, e uma ação (e-mail para colaborador, gestor e/ou RH). Pode ser ligada ou desligada.
+_Avoid_: Regra, alerta, workflow
+
+**Gatilho**:
+O que faz uma **Automação** disparar: saída não batida, café depois do ponto, entrada sem ponto, **Hora extra** ou atraso.
+_Avoid_: Evento, condição

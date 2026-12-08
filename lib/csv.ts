@@ -1,4 +1,5 @@
 import type { Avaliacao } from "@/lib/avaliacao";
+import type { EspelhoDia } from "@/lib/ponto";
 import { listarTurnos, textoExperiencia, textoParada, textoQualificacao, textoTransporte } from "@/lib/texto";
 import type { Vaga } from "@/lib/tipos";
 
@@ -52,4 +53,47 @@ export function rankingParaCsv(
       .join(";"),
   );
   return "﻿" + [COLUNAS.join(";"), ...linhas].join("\r\n");
+}
+
+const COLUNAS_PONTO = [
+  "Data",
+  "Matrícula",
+  "Colaborador",
+  "Setor",
+  "Turno",
+  "Entrada",
+  "Saída",
+  "Jornada (min)",
+  "Hora extra (min)",
+  "Hora extra",
+  "Atraso (min)",
+  "Passagens do crachá",
+] as const;
+
+/** CSV do espelho de ponto do dia, no mesmo formato do ranking (`;` e BOM, para o Excel em pt-BR). */
+export function espelhoParaCsv(
+  dia: string,
+  espelhos: EspelhoDia[],
+  situacaoHoraExtra: (matricula: string) => string,
+): string {
+  const hhmm = (h: string | undefined) => (h ? h.slice(11, 16) : "");
+  const linhas = espelhos.map((e) =>
+    [
+      dia.split("-").reverse().join("/"),
+      e.colaborador.matricula,
+      e.colaborador.nome,
+      e.colaborador.setor,
+      e.colaborador.turno,
+      hhmm(e.entrada?.horario),
+      hhmm(e.saida?.horario),
+      e.jornadaMin ?? "",
+      e.horaExtraMin,
+      e.horaExtraMin > 0 ? situacaoHoraExtra(e.colaborador.matricula) : "",
+      e.atrasoMin,
+      e.linhaDoTempo.map((p) => `${hhmm(p.horario)} ${p.local.nome}`).join(" | "),
+    ]
+      .map(campoCsv)
+      .join(";"),
+  );
+  return "﻿" + [COLUNAS_PONTO.join(";"), ...linhas].join("\r\n");
 }

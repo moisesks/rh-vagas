@@ -64,7 +64,7 @@ export function FormLogin() {
           className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
         >
           <option value="recrutador">Recrutador</option>
-          <option value="gestor">Gestor (só leitura)</option>
+          <option value="gestor">Gestor (aprova hora extra)</option>
           <optgroup label="Candidato">
             {candidatos.map((c) => (
               <option key={c.id} value={`candidato:${c.id}`}>

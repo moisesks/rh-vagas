@@ -95,7 +95,7 @@ _Avoid_: Batida, marcação (quando não for no relógio de ponto)
 **Passagem** num relógio de ponto. No dia, o primeiro ponto é a entrada e o seguinte é a saída.
 
 **Hora extra**:
-Tempo entre a entrada e a saída que passa do **Turno** em mais de 10 minutos (tolerância da CLT, art. 58, § 1º). Acima da tolerância, conta inteiro.
+Tempo entre a entrada e a saída que passa do **Turno** em mais de 10 minutos (tolerância da CLT, art. 58, § 1º). Acima da tolerância, conta inteiro. O gestor aprova ou recusa cada uma.
 
 **Agente de ponto**:
 Rotina que roda as **Automações** ligadas sobre as **Passagens** do dia e escreve os e-mails de aviso.

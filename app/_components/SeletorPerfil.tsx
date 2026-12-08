@@ -35,7 +35,7 @@ export function SeletorPerfil() {
         aria-label="Perfil (simulado)"
       >
         <option value="recrutador">Recrutador</option>
-        <option value="gestor">Gestor (só leitura)</option>
+        <option value="gestor">Gestor (aprova hora extra)</option>
         <optgroup label="Candidato">
           {candidatos.map((c) => (
             <option key={c.id} value={`candidato:${c.id}`}>

@@ -4,8 +4,12 @@ import Link from "next/link";
 import { COR_GATILHO } from "@/app/_components/coresPonto";
 import { cartao, tituloCartao } from "@/app/_components/ui";
 import { useAutomacoes } from "@/app/_components/useAutomacoes";
+import { useDecisoesHoraExtra } from "@/app/_components/useDecisoesHoraExtra";
+import { usePerfil } from "@/app/_components/usePerfil";
 import { AGENTE_RODOU_EM, colaboradores, DIA_DO_ESPELHO, EMAIL_RH, leitores, passagens } from "@/data/ponto";
 import { DESTINATARIOS, espelhoDoDia, formatarDuracao, GATILHOS, hora, rodarAutomacoes, type TipoLeitor } from "@/lib/ponto";
+import { chaveHoraExtra, resumirHorasExtras, type DecisaoHoraExtra } from "@/lib/horaExtra";
+import { ROTULO_PERFIL } from "@/lib/perfil";
 import { formatarData } from "@/lib/texto";
 
 const ICONE: Record<TipoLeitor, string> = { CATRACA: "🚪", PONTO: "⏱️", REFEITORIO: "☕" };
@@ -18,11 +22,30 @@ export function ConteudoPonto() {
   const ativas = automacoes.filter((a) => a.ativa);
   const avisosDe = (matricula: string) => emails.filter((e) => e.matricula === matricula);
   const totalExtra = espelhos.reduce((s, e) => s + e.horaExtraMin, 0);
+  const { decisoes, registrar } = useDecisoesHoraExtra();
+  const { perfil, permissoes } = usePerfil();
+  const resumo = resumirHorasExtras(
+    espelhos.map((e) => ({ matricula: e.colaborador.matricula, horaExtraMin: e.horaExtraMin })),
+    DIA_DO_ESPELHO,
+    decisoes,
+  );
+  const decidirHoraExtra = (matricula: string, decisao: DecisaoHoraExtra["decisao"] | null) =>
+    registrar(
+      chaveHoraExtra(matricula, DIA_DO_ESPELHO),
+      decisao && { decisao, por: ROTULO_PERFIL[perfil.tipo].split(" (")[0], em: new Date().toISOString() },
+    );
 
   const kpis = [
     { rotulo: "Colaboradores", valor: String(espelhos.length), detalhe: `${passagens.length} passagens de crachá` },
     { rotulo: "Pontos completos", valor: String(espelhos.filter((e) => e.saida).length), detalhe: "entrada e saída batidas" },
-    { rotulo: "Hora extra no dia", valor: formatarDuracao(totalExtra), detalhe: "acima da tolerância de 10 min" },
+    {
+      rotulo: "Hora extra no dia",
+      valor: formatarDuracao(totalExtra),
+      detalhe:
+        resumo.pendentes > 0
+          ? `${resumo.pendentes} aguardando aprovação`
+          : `${formatarDuracao(resumo.aprovadaMin)} aprovada · ${formatarDuracao(resumo.recusadaMin)} recusada`,
+    },
     { rotulo: "E-mails do agente", valor: String(emails.length), detalhe: "na caixa de saída" },
   ];
 
@@ -84,6 +107,14 @@ export function ConteudoPonto() {
                     ))}
                   </ul>
                 )}
+                {e.horaExtraMin > 0 && (
+                  <HoraExtra
+                    minutos={e.horaExtraMin}
+                    decisao={decisoes[chaveHoraExtra(e.colaborador.matricula, DIA_DO_ESPELHO)]}
+                    podeDecidir={permissoes.aprovarHoraExtra}
+                    aoDecidir={(d) => decidirHoraExtra(e.colaborador.matricula, d)}
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -140,5 +171,58 @@ export function ConteudoPonto() {
         </div>
       </div>
     </>
+  );
+}
+
+function HoraExtra({
+  minutos,
+  decisao,
+  podeDecidir,
+  aoDecidir,
+}: {
+  minutos: number;
+  decisao: DecisaoHoraExtra | undefined;
+  podeDecidir: boolean;
+  aoDecidir: (d: DecisaoHoraExtra["decisao"] | null) => void;
+}) {
+  const botao = "rounded-lg border px-2.5 py-1 text-xs font-medium";
+  const quando = decisao
+    ? new Date(decisao.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    : "";
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm dark:bg-zinc-950">
+      <span className="font-medium">Hora extra de {formatarDuracao(minutos)}:</span>
+      {decisao ? (
+        <span className={decisao.decisao === "APROVADA" ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}>
+          {decisao.decisao === "APROVADA" ? "✔ aprovada" : "✖ recusada"} por {decisao.por} em {quando}
+        </span>
+      ) : (
+        <span className="text-zinc-500">aguardando o gestor</span>
+      )}
+      {podeDecidir && (
+        <span className="ml-auto flex gap-1.5">
+          {decisao ? (
+            <button onClick={() => aoDecidir(null)} className={`${botao} border-zinc-300 dark:border-zinc-700`}>
+              Desfazer
+            </button>
+          ) : (
+            <>
+              <button
+                onClick={() => aoDecidir("APROVADA")}
+                className={`${botao} border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950`}
+              >
+                Aprovar
+              </button>
+              <button
+                onClick={() => aoDecidir("RECUSADA")}
+                className={`${botao} border-red-300 text-red-800 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950`}
+              >
+                Recusar
+              </button>
+            </>
+          )}
+        </span>
+      )}
+    </div>
   );
 }

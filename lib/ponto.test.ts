@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { espelhoParaCsv } from "@/lib/csv";
 import { AGENTE_RODOU_EM, colaboradores, DIA_DO_ESPELHO, EMAIL_RH, leitores, passagens } from "@/data/ponto";
 import {
   AUTOMACOES_PADRAO,
   espelhoDoDia,
   lerAutomacoes,
+  resumoPorSetor,
   rodarAutomacoes,
   type Automacao,
   type Colaborador,
@@ -126,5 +128,27 @@ describe("agente de ponto", () => {
       "1008 CAFE_DEPOIS_DO_PONTO",
       "1008 HORA_EXTRA",
     ]);
+  });
+});
+
+describe("resumos do dia", () => {
+  const espelhos = colaboradores.map((c) => espelhoDoDia(c, DIA_DO_ESPELHO, passagens, leitores));
+
+  it("soma hora extra, atraso e pontos incompletos por setor", () => {
+    expect(resumoPorSetor(espelhos)).toEqual([
+      { setor: "Estamparia", colaboradores: 3, horaExtraMin: 58, atrasoMin: 0, incompletos: 0 },
+      { setor: "Expedição", colaboradores: 1, horaExtraMin: 0, atrasoMin: 0, incompletos: 1 },
+      { setor: "Qualidade", colaboradores: 2, horaExtraMin: 84, atrasoMin: 0, incompletos: 0 },
+      { setor: "Solda", colaboradores: 2, horaExtraMin: 0, atrasoMin: 24, incompletos: 1 },
+    ]);
+  });
+
+  it("exporta o espelho em CSV com a situação da hora extra", () => {
+    const csv = espelhoParaCsv(DIA_DO_ESPELHO, espelhos, (m) => (m === "1004" ? "Aprovada" : "Pendente"));
+    const linhas = csv.replace("\uFEFF", "").split("\r\n");
+    expect(linhas).toHaveLength(9);
+    expect(linhas[0]).toContain("Hora extra (min);Hora extra");
+    expect(linhas.find((l) => l.includes("Diego"))).toContain(";13:52;23:10;558;58;Aprovada;0;");
+    expect(linhas.find((l) => l.includes("Carla"))).toContain(";05:35;;;0;;0;");
   });
 });

@@ -9,16 +9,18 @@ export type Permissoes = {
   verTodosOsCandidatos: boolean;
   /** Criar, mudar e desligar automações (só o RH). */
   editarAutomacoes: boolean;
+  /** Aprovar ou recusar hora extra (só o gestor). */
+  aprovarHoraExtra: boolean;
 };
 
 export function permissoes(p: Perfil): Permissoes {
   switch (p.tipo) {
     case "recrutador":
-      return { registrarCandidatura: true, editarPesos: true, verTodosOsCandidatos: true, editarAutomacoes: true };
+      return { registrarCandidatura: true, editarPesos: true, verTodosOsCandidatos: true, editarAutomacoes: true, aprovarHoraExtra: false };
     case "gestor":
-      return { registrarCandidatura: false, editarPesos: false, verTodosOsCandidatos: true, editarAutomacoes: false };
+      return { registrarCandidatura: false, editarPesos: false, verTodosOsCandidatos: true, editarAutomacoes: false, aprovarHoraExtra: true };
     case "candidato":
-      return { registrarCandidatura: false, editarPesos: false, verTodosOsCandidatos: false, editarAutomacoes: false };
+      return { registrarCandidatura: false, editarPesos: false, verTodosOsCandidatos: false, editarAutomacoes: false, aprovarHoraExtra: false };
   }
 }
 
@@ -51,6 +53,6 @@ export function rotaInicial(p: Perfil): string {
 
 export const ROTULO_PERFIL: Record<Perfil["tipo"], string> = {
   recrutador: "Recrutador",
-  gestor: "Gestor (só leitura)",
+  gestor: "Gestor (aprova hora extra)",
   candidato: "Candidato",
 };

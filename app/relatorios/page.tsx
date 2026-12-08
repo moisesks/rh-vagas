@@ -5,6 +5,7 @@ import { vagas } from "@/data/vagas";
 import { avaliarVaga, type Compatibilidade } from "@/lib/avaliacao";
 import type { Situacao } from "@/lib/transporte";
 import { BotaoImprimir } from "./BotaoImprimir";
+import { RelatorioPonto } from "./RelatorioPonto";
 
 const COMPAT: { id: Compatibilidade; cor: string }[] = [
   { id: "Compatível", cor: "bg-emerald-500" },
@@ -42,7 +43,7 @@ export default function RelatoriosPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Relatórios</h1>
-            <p className="mt-1 text-zinc-500">Compatibilidade e transporte de todo o banco, por vaga aberta.</p>
+            <p className="mt-1 text-zinc-500">Compatibilidade e transporte de todo o banco, por vaga aberta, e o ponto do dia.</p>
           </div>
           <BotaoImprimir />
         </div>
@@ -129,6 +130,9 @@ export default function RelatoriosPage() {
             </section>
           ))}
         </div>
+
+        <h2 className="mt-10 text-lg font-semibold">Ponto</h2>
+        <RelatorioPonto />
       </main>
     </>
   );

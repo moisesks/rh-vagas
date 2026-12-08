@@ -37,7 +37,7 @@ export function ListaCandidatos({ cartoes, vagas }: { cartoes: CartaoCandidato[]
   }, [cartoes, filtros, candidaturaDe]);
 
   return (
-    <div className="mt-8 grid gap-6 lg:grid-cols-[260px_1fr]">
+    <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
       <PainelFiltros
         filtros={filtros}
         onChange={setFiltros}
@@ -52,7 +52,7 @@ export function ListaCandidatos({ cartoes, vagas }: { cartoes: CartaoCandidato[]
             Nenhum candidato com esses filtros.
           </p>
         )}
-        <ul className="grid gap-4 xl:grid-cols-2">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
           {visiveis.map((c) => (
             <Cartao key={c.candidato.id} c={c} vagaFoco={filtros.vagaId} />
           ))}
@@ -108,7 +108,7 @@ function Cartao({ c, vagaFoco }: { c: CartaoCandidato; vagaFoco: string | null }
                 vagaFoco === v.vagaId ? "bg-amber-50 dark:bg-amber-950" : ""
               }`}
             >
-              <Link href={`/vaga/${v.vagaId}`} className="truncate hover:text-amber-700">
+              <Link href={`/vaga/${v.vagaId}`} title={`${v.vagaId} · ${v.cargo}`} className="min-w-0 truncate hover:text-amber-700">
                 {v.vagaId} · {v.cargo}
               </Link>
               <span className="flex shrink-0 items-center gap-2">

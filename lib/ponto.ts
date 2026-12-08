@@ -305,3 +305,30 @@ export function lerAutomacoes(texto: string | null): Automacao[] {
     return AUTOMACOES_PADRAO;
   }
 }
+
+/** Ponto incompleto: bateu só a entrada, ou passou na catraca sem bater ponto. */
+export const pontoIncompleto = (e: EspelhoDia) =>
+  !e.saida && (e.entrada !== null || e.linhaDoTempo.some((p) => p.local.tipo === "CATRACA"));
+
+export type ResumoSetor = {
+  setor: string;
+  colaboradores: number;
+  horaExtraMin: number;
+  atrasoMin: number;
+  incompletos: number;
+};
+
+/** Totais do dia por setor, em ordem alfabética. */
+export function resumoPorSetor(espelhos: EspelhoDia[]): ResumoSetor[] {
+  const m = new Map<string, ResumoSetor>();
+  for (const e of espelhos) {
+    const setor = e.colaborador.setor;
+    const r = m.get(setor) ?? { setor, colaboradores: 0, horaExtraMin: 0, atrasoMin: 0, incompletos: 0 };
+    r.colaboradores += 1;
+    r.horaExtraMin += e.horaExtraMin;
+    r.atrasoMin += e.atrasoMin;
+    if (pontoIncompleto(e)) r.incompletos += 1;
+    m.set(setor, r);
+  }
+  return [...m.values()].sort((a, b) => a.setor.localeCompare(b.setor));
+}

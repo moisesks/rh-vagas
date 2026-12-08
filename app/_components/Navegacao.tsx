@@ -29,13 +29,13 @@ export function Navegacao({ aba }: { aba: Aba }) {
       ? [{ id: "meu" as const, rotulo: "Meu painel", href: `/candidato/${perfil.candidatoId}` }]
       : ABAS_EQUIPE.filter((a) => !a.soQuemVeTodos || permissoes.verTodosOsCandidatos);
   return (
-    <nav className="-mb-px flex min-w-0 gap-1 self-stretch overflow-x-auto">
+    <nav className="-mb-px flex flex-wrap gap-x-1">
       {abas.map((a) => (
         <Link
           key={a.id}
           href={a.href}
           title={a.rotulo}
-          className={`relative flex shrink-0 items-center whitespace-nowrap border-b-2 px-2.5 text-sm font-medium transition sm:px-3 ${
+          className={`relative flex items-center whitespace-nowrap border-b-2 px-2.5 py-2.5 text-sm font-medium transition sm:px-3 ${
             perfil.tipo === "candidato" || a.id === aba
               ? "border-amber-500 text-zinc-900 dark:text-zinc-50"
               : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"

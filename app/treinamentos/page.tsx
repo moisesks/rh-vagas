@@ -6,6 +6,9 @@ import { cursosExternos, treinamentosInternos } from "@/data/treinamentos";
 import { vagas } from "@/data/vagas";
 import { avaliarVaga } from "@/lib/avaliacao";
 import { formatarData } from "@/lib/texto";
+import type { AreaTreinamento } from "@/lib/tipos";
+
+const AREAS: AreaTreinamento[] = ["Segurança", "Operação", "Qualidade", "Idiomas", "Inclusão"];
 
 export default function TreinamentosPage() {
   const abertas = vagas.filter((v) => v.status === "ABERTA");
@@ -32,45 +35,66 @@ export default function TreinamentosPage() {
           Turmas internas (custo zero) e cursos externos que cobrem os requisitos das vagas.
         </p>
 
-        <ul className="mt-6 grid gap-5 md:grid-cols-2">
-          {treinamentosInternos.map((t) => {
-            const lista = indicados.get(t.id) ?? [];
-            const ocupacao = Math.min(100, (lista.length / t.vagasNaTurma) * 100);
-            return (
-              <li key={t.id} className={cartao}>
-                <div className="flex items-center justify-between text-xs text-zinc-500">
-                  <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono dark:bg-zinc-800">{t.id}</span>
-                  <span>Turma {formatarData(t.proximaTurma)} · {t.cargaHoras}h</span>
-                </div>
-                <h2 className={`${tituloCartao} mt-2`}>{t.nome}</h2>
-                <p className="mt-1 text-xs text-zinc-500">Cobre {t.cobre.map((r) => requisitos[r].nome).join(", ")}</p>
-                <div className="mt-4 flex justify-between text-xs text-zinc-500">
-                  <span>Indicados pelo sistema</span>
-                  <span className="tabular-nums">{lista.length} / {t.vagasNaTurma} vagas</span>
-                </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                  <div className="h-full rounded-full bg-violet-500" style={{ width: `${ocupacao}%` }} />
-                </div>
-                {lista.length > 0 && (
-                  <ul className="mt-3 flex flex-wrap gap-1.5 text-xs">
-                    {lista.map((i) => (
-                      <li key={`${i.candidato}${i.vaga}`}>
-                        <Link
-                          href={`/candidato/${i.candidato}`}
-                          className="rounded-full border border-zinc-200 px-2 py-0.5 hover:border-amber-400 dark:border-zinc-700"
-                        >
-                          {i.nome} · {i.vaga}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <nav className="mt-4 flex flex-wrap gap-2 text-sm">
+          {AREAS.map((area) => (
+            <a
+              key={area}
+              href={`#area-${area}`}
+              className="rounded-full border border-zinc-200 px-3 py-1 hover:border-amber-400 dark:border-zinc-700"
+            >
+              {area} · {treinamentosInternos.filter((t) => t.area === area).length}
+            </a>
+          ))}
+        </nav>
 
-        <section className={`${cartao} mt-6`}>
+        {AREAS.map((area) => (
+          <section key={area} id={`area-${area}`} className="mt-8 scroll-mt-32">
+            <h2 className="text-lg font-semibold">{area}</h2>
+            <ul className="mt-3 grid gap-5 md:grid-cols-2">
+              {treinamentosInternos.filter((t) => t.area === area).map((t) => {
+                const lista = indicados.get(t.id) ?? [];
+                const ocupacao = Math.min(100, (lista.length / t.vagasNaTurma) * 100);
+                return (
+                  <li key={t.id} className={cartao}>
+                    <div className="flex items-center justify-between text-xs text-zinc-500">
+                      <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono dark:bg-zinc-800">{t.id}</span>
+                      <span>Turma {formatarData(t.proximaTurma)} · {t.cargaHoras}h</span>
+                    </div>
+                    <h3 className={`${tituloCartao} mt-2`}>{t.nome}</h3>
+                    {t.cobre.length > 0 ? (
+                      <p className="mt-1 text-xs text-zinc-500">Cobre {t.cobre.map((r) => requisitos[r].nome).join(", ")}</p>
+                    ) : (
+                      <p className="mt-1 text-xs text-zinc-500">{t.descricao}</p>
+                    )}
+                    <div className="mt-4 flex justify-between text-xs text-zinc-500">
+                      <span>Indicados pelo sistema</span>
+                      <span className="tabular-nums">{lista.length} / {t.vagasNaTurma} vagas</span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                      <div className="h-full rounded-full bg-violet-500" style={{ width: `${ocupacao}%` }} />
+                    </div>
+                    {lista.length > 0 && (
+                      <ul className="mt-3 flex flex-wrap gap-1.5 text-xs">
+                        {lista.map((i) => (
+                          <li key={`${i.candidato}${i.vaga}`}>
+                            <Link
+                              href={`/candidato/${i.candidato}`}
+                              className="rounded-full border border-zinc-200 px-2 py-0.5 hover:border-amber-400 dark:border-zinc-700"
+                            >
+                              {i.nome} · {i.vaga}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+
+        <section className={`${cartao} mt-8`}>
           <h2 className={tituloCartao}>Cursos externos</h2>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">

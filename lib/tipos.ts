@@ -79,9 +79,14 @@ export type Linha = {
   horariosFimDeSemana?: Partial<Record<Exclude<DiaServico, "util">, HorariosDoDia>>;
 };
 
+export type AreaTreinamento = "Segurança" | "Operação" | "Qualidade" | "Idiomas" | "Inclusão";
+
 export type TreinamentoInterno = {
   id: string;
   nome: string;
+  area: AreaTreinamento;
+  /** Resumo do conteúdo, mostrado quando o treinamento não cobre nenhum Requisito de vaga. */
+  descricao?: string;
   cobre: RequisitoId[];
   cargaHoras: number;
   /** Data ISO (AAAA-MM-DD) da próxima turma. */

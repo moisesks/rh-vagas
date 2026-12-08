@@ -36,7 +36,7 @@ _Avoid_: Pré-requisito, critério
 **Requisito** hierárquico: um nível mais alto atende um mais baixo (Técnico ou Superior atende Ensino Médio).
 
 **Treinamento interno**:
-Turma oferecida pela própria empresa, sem custo, que cobre um ou mais **Requisitos**; só serve se a turma começa antes da admissão da **Vaga**.
+Turma oferecida pela própria empresa, sem custo, de uma área (Segurança, Operação, Qualidade, Idiomas, Inclusão). Pode cobrir **Requisitos**; nesse caso só serve para uma **Vaga** se a turma começa antes da admissão.
 _Avoid_: Capacitação, curso interno
 
 **Curso externo**:
@@ -80,3 +80,22 @@ Papel de quem usa o sistema: recrutador (faz tudo), gestor (só lê) ou candidat
 
 **Parecer**:
 Explicação em até duas frases, escrita pela IA para o recrutador, a partir de resultados que já foram calculados; a IA não calcula nada.
+
+## Ponto
+
+**Colaborador**:
+Pessoa já contratada, com matrícula, setor, **Turno** e gestor. Diferente do **Candidato**, que ainda está no processo seletivo.
+_Avoid_: Funcionário, empregado
+
+**Passagem**:
+Registro de que o crachá de um **Colaborador** passou num leitor: catraca de portaria, relógio de ponto de um prédio ou refeitório.
+_Avoid_: Batida, marcação (quando não for no relógio de ponto)
+
+**Ponto**:
+**Passagem** num relógio de ponto. No dia, o primeiro ponto é a entrada e o seguinte é a saída.
+
+**Hora extra**:
+Tempo entre a entrada e a saída que passa do **Turno** em mais de 10 minutos (tolerância da CLT, art. 58, § 1º). Acima da tolerância, conta inteiro.
+
+**Agente de ponto**:
+Rotina que confere as **Passagens** do dia contra regras (saída não batida, café depois do ponto, entrada sem ponto, hora extra, atraso) e escreve os e-mails de aviso.

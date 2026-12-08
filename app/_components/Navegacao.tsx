@@ -8,6 +8,7 @@ export type Aba =
   | "vagas"
   | "candidatos"
   | "treinamentos"
+  | "ponto"
   | "relatorios"
   | "assistente"
   | "configuracoes";
@@ -17,6 +18,7 @@ const ABAS_EQUIPE: { id: Aba; rotulo: string; href: string; soQuemVeTodos?: bool
   { id: "vagas", rotulo: "Vagas", href: "/" },
   { id: "candidatos", rotulo: "Candidatos", href: "/candidatos", soQuemVeTodos: true },
   { id: "treinamentos", rotulo: "Treinamentos", href: "/treinamentos" },
+  { id: "ponto", rotulo: "Ponto", href: "/ponto" },
   { id: "relatorios", rotulo: "Relatórios", href: "/relatorios" },
   { id: "assistente", rotulo: "✨ Assistente IA", href: "/assistente" },
   { id: "configuracoes", rotulo: "Configurações", href: "/configuracoes", icone: "⚙️" },
